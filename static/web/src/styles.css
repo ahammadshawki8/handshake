@@ -1,0 +1,100 @@
+/* Handshake: Atlaskit tokens first, so every surface feels native in Jira and follows its theme.
+   Accent rules (Plan.md section 8): teal = agreed, amber = costs money, red = blocked only. */
+:root {
+  --hs-text: var(--ds-text, #172b4d);
+  --hs-subtle: var(--ds-text-subtle, #44546f);
+  --hs-subtlest: var(--ds-text-subtlest, #626f86);
+  --hs-border: var(--ds-border, #091e4224);
+  --hs-surface: var(--ds-surface, #ffffff);
+  --hs-raised: var(--ds-surface-raised, #ffffff);
+  --hs-sunken: var(--ds-surface-sunken, #f7f8f9);
+  --hs-neutral: var(--ds-background-neutral, #091e420f);
+  --hs-agreed: var(--ds-text-accent-teal-bolder, #1d474c);
+  --hs-agreed-bg: var(--ds-background-accent-teal-subtlest, #e7f9ff);
+  --hs-agreed-bold: var(--ds-background-accent-teal-bolder, #206a83);
+  --hs-money: var(--ds-text-accent-orange-bolder, #702e00);
+  --hs-money-bg: var(--ds-background-accent-orange-subtlest, #fff4e5);
+  --hs-blocked: var(--ds-text-danger, #ae2e24);
+  --hs-blocked-bg: var(--ds-background-danger, #ffeceb);
+  --hs-radius: 8px;
+}
+
+html, body { background: var(--hs-surface); color: var(--hs-text); }
+body { font: var(--ds-font-body, normal 400 14px/20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif); }
+
+.center { display: grid; place-items: center; min-height: 240px; }
+.page { padding: 24px 24px 64px; max-width: 980px; }
+.subtle { color: var(--hs-subtle); }
+.subtlest { color: var(--hs-subtlest); font-size: 12px; }
+
+h1.title { font: var(--ds-font-heading-large, 600 24px/28px inherit); margin: 0 0 6px; }
+h2.section { font: var(--ds-font-heading-small, 600 16px/20px inherit); margin: 0; }
+p.lede { margin: 0 0 24px; color: var(--hs-subtle); max-width: 68ch; }
+
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row.end { justify-content: flex-end; }
+.spread { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.stack { display: grid; gap: 12px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+
+/* Path chooser */
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 24px; }
+.choice {
+  text-align: left; border: 1px solid var(--hs-border); border-radius: var(--hs-radius); background: var(--hs-raised);
+  padding: 16px; cursor: pointer; color: inherit; font: inherit; display: grid; gap: 4px;
+}
+.choice:hover { background: var(--ds-background-neutral-subtle-hovered, #091e420f); }
+.choice:focus-visible { outline: 2px solid var(--ds-border-focused, #388bff); outline-offset: 2px; }
+.choice.on { border-color: var(--hs-agreed-bold); box-shadow: inset 0 0 0 1px var(--hs-agreed-bold); }
+.choice b { font-size: 15px; }
+
+/* Step cards */
+.step { border: 1px solid var(--hs-border); border-radius: var(--hs-radius); background: var(--hs-raised); padding: 16px; display: grid; gap: 12px; }
+.step.locked { opacity: 0.55; }
+.step-head { display: flex; gap: 12px; align-items: center; }
+.dot {
+  width: 24px; height: 24px; border-radius: 50%; flex: none; display: grid; place-items: center;
+  font-size: 12px; font-weight: 600; background: var(--hs-neutral); color: var(--hs-subtle);
+}
+.dot.done { background: var(--hs-agreed-bold); color: var(--ds-text-inverse, #fff); }
+.step-head .grow { flex: 1; min-width: 0; }
+.step-summary { color: var(--hs-subtle); font-size: 13px; margin-top: 2px; }
+
+label.field { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--hs-subtle); }
+
+/* Scope table */
+.scope { width: 100%; border-collapse: collapse; }
+.scope th { text-align: left; font-size: 12px; color: var(--hs-subtle); font-weight: 600; padding: 6px 8px; border-bottom: 2px solid var(--hs-border); }
+.scope td { padding: 6px 8px; border-bottom: 1px solid var(--hs-border); vertical-align: middle; }
+.scope td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.scope .key { color: var(--hs-subtle); font-size: 12px; white-space: nowrap; }
+.missing { color: var(--hs-money); font-weight: 600; }
+.chain { color: var(--hs-subtle); font-size: 12px; }
+
+/* Budget fit bar (a first look at the balance bar idea) */
+.fit { display: grid; gap: 6px; }
+.fit-track { height: 10px; border-radius: 5px; background: var(--hs-neutral); overflow: hidden; display: flex; }
+.fit-req { background: var(--hs-agreed-bold); }
+.fit-opt { background: var(--ds-background-accent-teal-subtle, #6cc3e0); }
+.fit-over { background: var(--ds-background-accent-orange-subtle, #fea362); }
+.fit-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--hs-subtle); }
+.fit-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+
+/* Sample progress checklist */
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.checklist li { display: flex; gap: 10px; align-items: center; padding: 6px 4px; min-height: 32px; }
+.checklist .state { width: 20px; display: grid; place-items: center; flex: none; }
+.checklist li.todo { color: var(--hs-subtlest); }
+.checklist li.err { color: var(--hs-blocked); }
+
+/* Connected projects */
+.connected { display: grid; gap: 8px; margin-bottom: 24px; }
+.project-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 12px 16px; border: 1px solid var(--hs-border); border-radius: var(--hs-radius); background: var(--hs-raised); }
+.project-row .meta { color: var(--hs-subtle); font-size: 12px; }
+
+.links { display: flex; gap: 16px; flex-wrap: wrap; }
+.links a { color: var(--ds-link, #0c66e4); }
+.mono { font-family: var(--ds-font-family-code, ui-monospace, monospace); font-size: 12px; }
+.note { font-size: 12px; color: var(--hs-subtle); }
+.confirm { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 12px; border-radius: var(--hs-radius); background: var(--hs-blocked-bg); color: var(--hs-blocked); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

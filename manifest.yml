@@ -173,6 +173,19 @@ permissions:
     - read:jira-work
     - write:jira-work
     - read:jira-user
+    # Setup creates the client desk and sample projects, and versions for Phase 2
+    - manage:jira-project
+    - manage:jira-configuration
+    # Client requests, approvals and portal customers
+    - read:servicedesk-request
+    - write:servicedesk-request
+    - manage:servicedesk-customer
+    # Contract page and the change agreement annex
+    - read:confluence-content.all
+    - read:confluence-space.summary
+    - write:confluence-content
+    - write:confluence-space
+    - search:confluence
     - storage:app
 
 app:

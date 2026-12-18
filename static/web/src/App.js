@@ -1,29 +1,33 @@
 import React, { useEffect, useState } from 'react';
-import { invoke, view } from '@forge/bridge';
+import { view } from '@forge/bridge';
+import Spinner from '@atlaskit/spinner';
+import Setup from './setup/Setup';
 
 // One Custom UI app serves every Handshake surface. Route on the module key.
-const SURFACES = {
-  'handshake-trade-board': 'Trade Board',
-  'handshake-scope-panel': 'Scope status',
-  'handshake-admin': 'Setup',
-  'handshake-client-view': 'Scope options',
+const COMING = {
+  'handshake-trade-board': 'The Trade Board arrives with F3 and F4.',
+  'handshake-scope-panel': 'Scope status arrives with F13.',
+  'handshake-client-view': 'Your options will appear here.',
 };
 
-function App() {
-  const [moduleKey, setModuleKey] = useState(null);
-  const [status, setStatus] = useState(null);
+export default function App() {
+  const [ctx, setCtx] = useState(null);
 
   useEffect(() => {
-    view.getContext().then((ctx) => setModuleKey(ctx.moduleKey));
-    invoke('ping').then(setStatus).catch((e) => setStatus({ ok: false, message: String(e) }));
+    view.getContext().then(setCtx);
   }, []);
 
+  if (!ctx) {
+    return (
+      <div className="center">
+        <Spinner size="large" label="Loading Handshake" />
+      </div>
+    );
+  }
+  if (ctx.moduleKey === 'handshake-admin') return <Setup context={ctx} />;
   return (
-    <main style={{ padding: 24, fontFamily: 'inherit' }}>
-      <h2 style={{ margin: 0 }}>Handshake: {SURFACES[moduleKey] || 'Loading'}</h2>
-      <p style={{ color: '#44546F' }}>{status ? status.message : 'Connecting...'}</p>
+    <main className="page">
+      <p className="subtle">{COMING[ctx.moduleKey] || 'Handshake'}</p>
     </main>
   );
 }
-
-export default App;

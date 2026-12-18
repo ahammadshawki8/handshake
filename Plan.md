@@ -125,7 +125,7 @@ What the judges told us (Adam Moore, Forge Group PM, build session at 27:30):
 
 | ID | Feature | Depends on | Priority |
 |---|---|---|---|
-| F1 | **Setup + sample data**: one click creates a `[Sample]` agency project (software project with 10 to 12 tasks, estimates, one hard dependency chain, optional/required flags), a JSM service project "Client Requests" with a change-request type and approval step, and a Confluence contract page. One click removes it. | none | P0 |
+| F1 | **Setup: use with my project + sample data**. *Use with my project* (the real product): pick an existing Jira project, enter fixed price and hourly rate, mark optional tasks (label `scope-optional`; bulk by Low priority), dependencies from existing "blocks" links, tasks without estimates flagged, create or pick the client requests desk, add the client requester(s) and approver by email (or the admin themselves), optionally link the Confluence contract page, then *Lock approved scope* (F2). *Try with sample data* creates the `[Sample]` inputs (software project with 10 to 12 tasks, estimates, one hard dependency chain, optional flags; Confluence contract space) and then runs the same onboarding steps. One click removes the sample. Every step is idempotent and shown as a progress checklist. | none | P0 |
 | F2 | **Scope baseline**: snapshot of the approved scope (task keys, estimates, status, optional/required, dependencies, rate, budget); versioned, with a plan hash | F1 | P0 |
 | F3 | **Trade solver** (deterministic, section 9) returning pay / swap / defer / mix options, with reasons for blocked swaps | F2 | P0 |
 | F4 | **Trade Board** (Jira project page): the request, a budget meter, option cards, an explanation when a swap is invalid, a "Send to client" button | F3 | P0 |
@@ -309,8 +309,8 @@ What the judges told us (Adam Moore, Forge Group PM, build session at 27:30):
 ### Phase 2: Ashfaq (build), in this order
 
 **P0: must work for the video**
-- [ ] F1 setup + sample data + remove sample (admin page), idempotent re-run
-- [ ] F2 baseline snapshot + plan hash
+- [ ] F1 setup: use with my project + sample data + remove sample (admin page), idempotent re-run. Backend verified end to end on the dev site; the admin screens still need a browser check.
+- [x] F2 baseline snapshot + plan hash (Jest: 11 unit tests)
 - [ ] F3 solver + Jest tests (section 10)
 - [ ] F4 Trade Board UI with the balance bar, option cards, blocked-swap explanation, Send to client, QR code
 - [ ] F5 portal client view (phone first) + native JSM approval wiring
@@ -476,6 +476,10 @@ Phase 1 done. **Baton is with Ashfaq (Phase 2).** Start at section 11, Phase 2, 
 - **Login:** if `forge whoami` says not logged in after `forge login` (seen on Windows when the CLI runs from a sandboxed tool), set the user environment variables `FORGE_EMAIL` and `FORGE_API_TOKEN` instead.
   - Alternative: keep them in `forge.env` in the repo root (gitignored, never commit it) and load it per shell with `set -a && . ./forge.env && set +a`.
 - **Environments:** each person deploys to their own: `forge deploy -e ashfaq` or `-e development` (Shawki).
+- **Tests:**
+  - `npm test`: unit tests (solver, hash, sample data).
+  - `npm run test:integration`: runs the real sample setup against the dev site through shims for `@forge/api` (API token from forge.env) and `@forge/kvs` (in memory), checks the result, then deletes it permanently. Uses HST* keys so it never touches the real sample. In Git Bash set `MSYS_NO_PATHCONV=1`.
+- **JSM facts learned in F1:** request types made through the API cannot be put in a portal group (no public API) and only have a Summary field; the "Emailed request" type cannot be deleted. Setup tells the admin about the one manual step.
 - **Confluence and JSM:** not installed yet. Add the product context and scopes when building F1 and F7, then run `forge install --upgrade`.
 
 ## 17. Progress log
@@ -510,3 +514,11 @@ Phase 1 done. **Baton is with Ashfaq (Phase 2).** Start at section 11, Phase 2, 
     - The Trade Board opens Scope Broker with `rovo.open` and the request prefilled.
   - Spike on JSM approvals done (findings in section 9, Known platform notes). Decision: two client roles, Sam the requester and Olivia the approver. Setup lets a judge make their own account the approver.
   - Next: F1.
+- **2026-12-19 (Ashfaq), F1 and F2.**
+  - F1 now has two paths into the same onboarding steps: *Use with my project* (the real product) and *Try with sample data*.
+  - Backend: `src/lib/onboarding.js` (connect, desk, request type, client people, contract), `src/lib/sample.js` + `sample-data.js`, `src/lib/scope.js` + `scope-model.js` (F2 baseline and plan hash), `src/lib/store.js` (all KVS keys). Setup resolvers only answer the admin page.
+  - Admin UI (React 18 + Atlaskit): project wizard with the budget fit bar, scope table with optional toggles, desk, client people, contract search, lock; sample panel with a live step checklist and one-click remove.
+  - Verified: 11 unit tests; the integration run creates the whole sample on one-atlas-z4z7v (slowest step 11 s, under the 25 s resolver limit), checks tasks, estimates, the Payment form -> Checkout -> Launch chain, baseline hash, request type, Sam's request in approval, Olivia as approver after the Approvers field is set, contract clause 4.2; then deletes it.
+  - New scopes deployed (major version 3); app installed in Confluence too.
+  - Not yet verified: the admin screens in a browser (the Chrome extension was not connected).
+  - Next: click through Setup in the browser (sample and own project), then F3 solver.

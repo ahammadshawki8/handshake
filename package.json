@@ -5,10 +5,43 @@
   "license": "MIT",
   "private": true,
   "devDependencies": {
+    "@babel/core": "^8.1.8",
+    "@babel/preset-env": "^8.1.5",
+    "babel-jest": "^30.5.2",
     "eslint": "^8.56.0",
-    "eslint-plugin-react-hooks": "^4.6.0"
+    "eslint-plugin-react-hooks": "^4.6.0",
+    "jest": "^30.5.2"
   },
   "dependencies": {
+    "@forge/api": "^8.6.1",
+    "@forge/kvs": "^2.1.5",
     "@forge/resolver": "2.0.2"
+  },
+  "scripts": {
+    "test": "jest",
+    "test:integration": "jest -c jest.integration.config.js --runInBand"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "roots": [
+      "<rootDir>/test"
+    ],
+    "transform": {
+      "\\.js$": [
+        "babel-jest",
+        {
+          "presets": [
+            [
+              "@babel/preset-env",
+              {
+                "targets": {
+                  "node": "current"
+                }
+              }
+            ]
+          ]
+        }
+      ]
+    }
   }
 }

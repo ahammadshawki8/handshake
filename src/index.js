@@ -1,12 +1,117 @@
 import Resolver from '@forge/resolver';
+import { listConfigs, getConfig, deleteConfig, deleteBaselines, getCurrentBaseline } from './lib/store';
+import { readItems, setOptional, lockBaseline, scopeSummary } from './lib/scope';
+import {
+  listProjects,
+  connectProject,
+  listDesks,
+  createDesk,
+  useExistingDesk,
+  ensureRequestType,
+  setClientPeople,
+  searchPages,
+  linkContract,
+} from './lib/onboarding';
+import { runSampleStep, sampleStatus, removeSample } from './lib/sample';
 
 const resolver = new Resolver();
 
-// Phase 1 stub. Ashfaq replaces this with the baseline, solver and proposal services (Plan.md section 11).
-resolver.define('ping', ({ context }) => ({
-  ok: true,
-  moduleKey: context.moduleKey,
-  message: 'Handshake is installed. The build starts in Phase 2.',
-}));
+const ADMIN = 'handshake-admin';
+
+// Run a resolver body and turn expected failures into { error } for the UI.
+// The Forge consent error is re-thrown on purpose: left uncaught, Jira shows the "Allow access" prompt.
+const safe = (fn) => async (req) => {
+  try {
+    return { ok: true, data: await fn(req) };
+  } catch (e) {
+    if (e?.name === 'NEEDS_AUTHENTICATION_ERR') throw e;
+    console.error('Handshake resolver error', e?.status || '', e?.message);
+    return { ok: false, error: e?.message || String(e), status: e?.status || null };
+  }
+};
+
+// Setup changes Jira, JSM and Confluence, so it only answers the admin page.
+// Every resolver shares one function, so without this a portal customer could call it.
+const adminOnly = (fn) =>
+  safe(async (req) => {
+    if (req.context?.moduleKey !== ADMIN) throw new Error('This action is only available on the Handshake setup page.');
+    return fn(req);
+  });
+
+resolver.define('ping', ({ context }) => ({ ok: true, moduleKey: context.moduleKey }));
+
+// ---- Setup: overview ----
+resolver.define(
+  'setup.overview',
+  adminOnly(async () => {
+    const [configs, sample] = await Promise.all([listConfigs(), sampleStatus()]);
+    return { configs: configs.sort((a, b) => (a.projectName || '').localeCompare(b.projectName || '')), sample };
+  }),
+);
+
+// ---- Setup: use with my project ----
+resolver.define('setup.projects', adminOnly(() => listProjects()));
+
+resolver.define(
+  'setup.scope',
+  adminOnly(async ({ payload }) => {
+    const config = await getConfig(payload.projectKey);
+    const items = await readItems(payload.projectKey, { optionalLabel: config?.optionalLabel });
+    const baseline = await getCurrentBaseline(payload.projectKey);
+    return {
+      config,
+      items,
+      summary: scopeSummary(items, config || { price: 0, rate: 0 }),
+      baseline: baseline ? { version: baseline.version, createdAt: baseline.createdAt, hash: baseline.hash } : null,
+    };
+  }),
+);
+
+resolver.define('setup.connect', adminOnly(({ payload }) => connectProject(payload)));
+
+resolver.define(
+  'setup.setOptional',
+  adminOnly(async ({ payload }) => {
+    const config = await getConfig(payload.projectKey);
+    await setOptional(payload.issueKeys || [], Boolean(payload.optional), config?.optionalLabel);
+    return { updated: (payload.issueKeys || []).length };
+  }),
+);
+
+resolver.define('setup.desks', adminOnly(() => listDesks()));
+resolver.define('setup.createDesk', adminOnly(({ payload, context }) => createDesk({ projectKey: payload.projectKey, leadAccountId: context.accountId })));
+resolver.define('setup.useDesk', adminOnly(({ payload }) => useExistingDesk(payload)));
+resolver.define('setup.requestType', adminOnly(({ payload }) => ensureRequestType(payload)));
+resolver.define(
+  'setup.people',
+  adminOnly(({ payload, context }) => setClientPeople({ ...payload, currentAccountId: context.accountId })),
+);
+resolver.define('setup.searchPages', adminOnly(({ payload }) => searchPages(payload.query)));
+resolver.define('setup.linkContract', adminOnly(({ payload }) => linkContract(payload)));
+
+resolver.define(
+  'setup.lock',
+  adminOnly(async ({ payload, context }) => {
+    const config = await getConfig(payload.projectKey);
+    if (!config) throw new Error('Connect the project first.');
+    const b = await lockBaseline(config, { lockedBy: context.accountId });
+    return { version: b.version, hash: b.hash, createdAt: b.createdAt, items: b.items.length };
+  }),
+);
+
+// Forget a project in Handshake. Jira, JSM and Confluence data stay untouched.
+resolver.define(
+  'setup.disconnect',
+  adminOnly(async ({ payload }) => {
+    await deleteBaselines(payload.projectKey);
+    await deleteConfig(payload.projectKey);
+    return { disconnected: payload.projectKey };
+  }),
+);
+
+// ---- Setup: sample data ----
+resolver.define('sample.status', adminOnly(() => sampleStatus()));
+resolver.define('sample.step', adminOnly(({ payload, context }) => runSampleStep(payload.step, { accountId: context.accountId })));
+resolver.define('sample.remove', adminOnly(() => removeSample()));
 
 export const handler = resolver.getDefinitions();
