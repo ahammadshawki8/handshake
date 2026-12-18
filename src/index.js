@@ -14,6 +14,7 @@ import {
 } from './lib/onboarding';
 import { runSampleStep, sampleStatus, removeSample } from './lib/sample';
 import { jira, route } from './lib/http';
+import { tradesForProject, evaluateForProject, canBrowseProject } from './lib/trades';
 
 const resolver = new Resolver();
 
@@ -117,6 +118,20 @@ resolver.define(
     return { disconnected: payload.projectKey };
   }),
 );
+
+// ---- Trade Board (F3 now, F4 builds the screen) ----
+const BOARD = 'handshake-trade-board';
+// The app reads Jira as itself, so the board checks the viewer may see the project first.
+const boardOnly = (fn) =>
+  safe(async (req) => {
+    if (req.context?.moduleKey !== BOARD) throw new Error('This action is only available on the Trade Board.');
+    const projectKey = req.context?.extension?.project?.key;
+    if (!projectKey || !(await canBrowseProject(req.context?.accountId, projectKey))) throw new Error('You cannot see this project.');
+    return fn({ ...req, projectKey });
+  });
+
+resolver.define('board.findTrades', boardOnly(({ payload, projectKey }) => tradesForProject({ ...payload, projectKey })));
+resolver.define('board.evaluateSwap', boardOnly(({ payload, projectKey }) => evaluateForProject({ ...payload, projectKey })));
 
 // ---- Setup: sample data ----
 resolver.define('sample.status', adminOnly(() => sampleStatus()));

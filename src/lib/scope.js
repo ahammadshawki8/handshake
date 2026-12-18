@@ -2,7 +2,7 @@ import { jira, route } from './http';
 import { toItem, isPlanItem, planHash, scopeSummary, OPTIONAL_LABEL } from './scope-model';
 import { getCurrentBaseline, saveBaseline, updateConfig } from './store';
 
-const FIELDS = ['summary', 'status', 'timeoriginalestimate', 'labels', 'priority', 'issuelinks', 'assignee', 'issuetype'];
+const FIELDS = ['summary', 'status', 'timeoriginalestimate', 'labels', 'priority', 'issuelinks', 'assignee', 'issuetype', 'fixVersions'];
 
 // Every plan item in a project, read live from Jira.
 export async function readItems(projectKey, { actor = 'app', optionalLabel = OPTIONAL_LABEL } = {}) {

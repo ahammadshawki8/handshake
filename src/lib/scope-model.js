@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 
 export const OPTIONAL_LABEL = 'scope-optional';
 export const BLOCKS_LINK = 'Blocks';
+export const LATER_PHASE = 'Phase 2';
 
 const hours = (seconds) => (typeof seconds === 'number' ? Math.round((seconds / 3600) * 100) / 100 : null);
 
@@ -30,12 +31,13 @@ export function toItem(issue, optionalLabel = OPTIONAL_LABEL) {
     optional: (f.labels || []).includes(optionalLabel),
     priority: f.priority?.name || null,
     dependsOn: dependsOnOf(issue),
+    versions: (f.fixVersions || []).map((v) => v.name).sort(),
     assignee: f.assignee ? { accountId: f.assignee.accountId, displayName: f.assignee.displayName, avatar: f.assignee.avatarUrls?.['24x24'] } : null,
   };
 }
 
 // Plan hash: changes whenever anything a trade depends on changes
-// (an item added or removed, an estimate, a status category, the optional flag, a dependency, price or rate).
+// (an item added or removed, an estimate, a status category, the optional flag, a dependency, its phase, price or rate).
 // Summaries, assignees and priorities do not affect trades, so they are left out on purpose.
 export function planHash(items, { price, rate }) {
   const canonical = {
@@ -43,7 +45,7 @@ export function planHash(items, { price, rate }) {
     rate: Number(rate) || 0,
     items: [...items]
       .sort((a, b) => a.key.localeCompare(b.key))
-      .map((i) => [i.key, i.estimateH, i.statusCategory, i.optional ? 1 : 0, [...i.dependsOn].sort()]),
+      .map((i) => [i.key, i.estimateH, i.statusCategory, i.optional ? 1 : 0, [...i.dependsOn].sort(), [...(i.versions || [])].sort()]),
   };
   return createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
 }
@@ -62,3 +64,6 @@ export function scopeSummary(items, { price, rate }) {
     budgetH: rate > 0 ? Math.round((price / rate) * 100) / 100 : null,
   };
 }
+
+// An item moved to the later phase is no longer in the current fixed-price scope.
+export const inCurrentScope = (item, laterPhase = LATER_PHASE) => !(item.versions || []).includes(laterPhase);

@@ -31,7 +31,7 @@ export const TASKS = [
   { id: 'blog', summary: 'Blog', h: 8, priority: 'Medium', optional: true },
   { id: 'newsletter', summary: 'Newsletter signup', h: 4, priority: 'Low', optional: true },
   { id: 'instagram', summary: 'Instagram feed', h: 3, priority: 'Low', optional: true },
-  { id: 'locator', summary: 'Store locator map', h: 6, priority: 'Low', optional: true },
+  { id: 'locator', summary: 'Store locator map', h: 6, priority: 'Medium', optional: true },
   { id: 'contact', summary: 'Contact form', h: 3, priority: 'Medium' },
   { id: 'launch', summary: 'Launch and QA', h: 6, priority: 'High' },
 ];

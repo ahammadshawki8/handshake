@@ -281,6 +281,15 @@ What the judges told us (Adam Moore, Forge Group PM, build session at 27:30):
 
 **Blocked explanation.** For any item the PM tries to remove manually, return the dependency chain: "Checkout depends on Payment form".
 
+**As built (F3, 19 Dec)**
+- Value lost = priority weight (Highest 8, High 5, Medium 3, Low 1, Lowest 0.5, none 3). One hour of gap weighs 1. Score = value lost + gap.
+- Tolerance = 10% of the request, at least 1 h.
+- A candidate takes its whole dependent closure with it; the closure must be all optional and unstarted. Items in the `Phase 2` version are out of scope.
+- Mix = the best swap minus its least valued item, paying that item's hours ("Swap Blog and pay USD 120"). With no multi-item swap: the partial swap that releases the most hours, rest paid.
+- Options: Pay, best swap, mix, a second swap if there is room, Defer. Pareto filter on (price, value lost); Defer always kept; at most 4; `maxPay` hides what the client cannot afford.
+- The PM's hand-picked swap (`evaluateSwap`) returns a priced swap or mix, the dependents it pulls in, or every reason it is blocked.
+- The plan hash now also covers each item's versions (moving a task to Phase 2 changes it).
+
 **Unit tests (Jest)**
 - dependency closure
 - no In Progress or Done items
@@ -311,7 +320,7 @@ What the judges told us (Adam Moore, Forge Group PM, build session at 27:30):
 **P0: must work for the video**
 - [ ] F1 setup: use with my project + sample data + remove sample (admin page), idempotent re-run. Backend verified end to end on the dev site; the admin screens still need a browser check.
 - [x] F2 baseline snapshot + plan hash (Jest: 11 unit tests)
-- [ ] F3 solver + Jest tests (section 10)
+- [x] F3 solver + Jest tests (section 10): `src/lib/solver.js`, 20 solver tests; verified live on NWB
 - [ ] F4 Trade Board UI with the balance bar, option cards, blocked-swap explanation, Send to client, QR code
 - [ ] F5 portal client view (phone first) + native JSM approval wiring
 - [ ] F6 stale-approval check + re-propose flow
@@ -532,3 +541,9 @@ Phase 1 done. **Baton is with Ashfaq (Phase 2).** Start at section 11, Phase 2, 
   - Confluence moved to API v2; request type scopes added.
   - Sample created on one-atlas-z4z7v as the app through the self-test trigger: NWB (13 tasks), NWBCR desk with only "Ask for a change", NWBCR-1 from Sam waiting for approval, contract page in the [Sample] Northwind Bakery space. Unit and integration tests pass.
   - Next: Ashfaq checks the Setup screens in the browser, then F3 solver.
+- **2026-12-19 (Ashfaq), F3 solver.**
+  - `src/lib/solver.js` (pure) and `src/lib/trades.js` (live plan, project permission check). Resolvers `board.findTrades` and `board.evaluateSwap` answer only the Trade Board, and only for people who can browse the project.
+  - Sample change: Store locator map is now Medium priority (also on the site), otherwise three Low tasks would beat Blog + Newsletter.
+  - 31 unit tests pass. Live on NWB the solver returns exactly the journey's four options (Pay USD 360; Swap Blog and Newsletter signup; Swap Blog and pay USD 120; Do it in Phase 2) and blocks Payment form with "Online checkout depends on Payment form."
+  - The hash format changed, so NWB was re-locked as baseline v2 (self-test action `lock`).
+  - Next: F4 Trade Board.
