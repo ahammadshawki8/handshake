@@ -332,7 +332,7 @@ What the judges told us (Adam Moore, Forge Group PM, build session at 27:30):
 - [x] F13 issue panel: state, trade check, change agreement history; flags unplanned work (verified live, 19 Dec)
 
 **P2: nice to have**
-- [ ] F10 rovo:mcp exposing the same actions (+ `app.rovo` metadata)
+- [x] F10 rovo:mcp exposing the same actions (+ `app.rovo` metadata). Verified from Claude Code on 19 Dec.
 - [ ] F11 deal ledger page
 
 **Ship readiness**
@@ -603,3 +603,4 @@ Phase 1 done. **Baton is with Ashfaq (Phase 2).** Start at section 11, Phase 2, 
   - Claude Code consent page showed an empty Site list: tools were not yet enabled for the site (thread 104766).
   - Added `app.compatibility` (Jira required, Confluence optional); uninstalled the separate Confluence installation, deployed, reconnected Confluence to the Jira installation (now one installation, "Jira (required)"). Verified the contract still reads from Confluence and the sample data is intact.
   - Next: Ashfaq enables the tools in admin, connects Claude Code, tries a tool call.
+  - Done: after enabling the tools, Claude Code connected and called a Handshake tool successfully; the log shows the MCP caller arrives as `context.accountId`, so the per-person project check applies. Next: F11 ledger page.
