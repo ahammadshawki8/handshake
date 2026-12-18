@@ -31,6 +31,9 @@ modules:
       resolver:
         function: resolver
       title: Scope options
+      # The client is a JSM customer: without this the panel is hidden from them
+      unlicensedAccess:
+        - customer
 
   # Approval and status changes on change requests
   trigger:

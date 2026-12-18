@@ -434,9 +434,10 @@ Phase 1 done. **Baton is with Ashfaq (Phase 2).** Start at section 11, Phase 2, 
 - **App ID:** `99f8fea9-aee2-4059-a13d-9694d828b2a7`
 - **Developer Space:** DoNotMiss (owner: Shawki)
 - **Shawki's dev site:** https://one-atlas-l9q7i.atlassian.net, with the development environment installed in Jira
-- **Ashfaq's setup:**
-  - Run `forge site provision` with his own account to get his own Rovo-enabled demo site.
-  - Once added as a contributor, deploy to his own development environment and install there.
+- **Ashfaq's setup (done 18 Dec):**
+  - Demo site: https://one-atlas-z4z7v.atlassian.net (expires 2027-03-18).
+  - Own Forge environment `ashfaq` (type DEVELOPMENT), set as his CLI default, so Shawki's `development` install is untouched.
+  - Installed in Jira on that site. JSM and Confluence come with F1.
 
 ### Repo layout
 
@@ -469,6 +470,8 @@ Phase 1 done. **Baton is with Ashfaq (Phase 2).** Start at section 11, Phase 2, 
   Run `forge install --upgrade` after a scope change.
 - **Function keys** must be 23 characters or fewer, hence the `fn-` action function names.
 - **Login:** if `forge whoami` says not logged in after `forge login` (seen on Windows when the CLI runs from a sandboxed tool), set the user environment variables `FORGE_EMAIL` and `FORGE_API_TOKEN` instead.
+  - Alternative: keep them in `forge.env` in the repo root (gitignored, never commit it) and load it per shell with `set -a && . ./forge.env && set +a`.
+- **Environments:** each person deploys to their own: `forge deploy -e ashfaq` or `-e development` (Shawki).
 - **Confluence and JSM:** not installed yet. Add the product context and scopes when building F1 and F7, then run `forge install --upgrade`.
 
 ## 17. Progress log
@@ -491,3 +494,15 @@ Phase 1 done. **Baton is with Ashfaq (Phase 2).** Start at section 11, Phase 2, 
     - Confluence and JSM are not yet installed.
     - Ashfaq is not yet a Forge contributor: he needs an Atlassian account for ashfaqulhasan9@gmail.com, then Shawki adds him as Admin at developer.atlassian.com/console/myapps/99f8fea9-aee2-4059-a13d-9694d828b2a7/manage/contributors.
   - **Next:** Phase 2, F1 setup + sample data.
+- **2026-12-18 (Ashfaq), Phase 2 start.**
+  - Forge CLI upgraded to 16.2.0; demo site one-atlas-z4z7v provisioned; environment `ashfaq` created, deployed and installed in Jira.
+  - Fixed: the portal panel had no `unlicensedAccess: [customer]`, so clients could not see it.
+  - Interaction decisions agreed (they fill gaps in sections 6 and 7):
+    - The client approves with one tap in the Handshake portal panel; the resolver records the native JSM approval as the client (`asUser`, allowed for JSM customers).
+    - The plan hash is checked on panel load, on tap and again in the deal executor.
+    - After a stale approval the solver drafts fresh options; the PM still presses Send.
+    - The PM types the estimate; Scope Broker never suggests hours.
+    - The Trade Board updates live through Forge Realtime, with a 3 second poll as fallback.
+    - The Trade Board opens Scope Broker with `rovo.open` and the request prefilled.
+  - Biggest open risk: creating the JSM request type with an approval step from code (F1). Spike it first.
+  - Next: F1.
