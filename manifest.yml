@@ -221,6 +221,13 @@ permissions:
     storage:app: {}
 
 app:
+  # Jira is required; Confluence (contract and annex) is optional and connected to the same installation.
+  # Also the staff-suggested fix for rovo:mcp on Jira + Confluence apps (community threads 103670, 104766).
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
   runtime:
     name: nodejs26.x
     memoryMB: 256
