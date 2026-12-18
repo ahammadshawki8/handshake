@@ -98,7 +98,7 @@ modules:
           title: Estimate in hours
           type: number
           required: true
-          description: The manager-confirmed estimate for the new request.
+          description: Your estimate in hours for the new work. Always ask the user; never guess it.
     - key: explain-trade
       name: Explain trade
       function: fn-explain-trade
@@ -140,7 +140,7 @@ modules:
           title: Estimate in hours
           type: number
           required: true
-          description: The manager-confirmed estimate for the new request.
+          description: Your estimate in hours for the new work. Always ask the user; never guess it.
 
   # The same actions for Claude Code, Cursor and other MCP clients
   rovo:mcp:
