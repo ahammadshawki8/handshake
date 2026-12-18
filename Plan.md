@@ -1,0 +1,436 @@
+# Handshake: Plan.md
+
+This file is the persistent memory of the project. Every session and every handover starts by reading it and ends by updating the checkboxes and the progress log.
+
+---
+
+## 0. Rules (read first)
+
+1. **No emojis and no long em dashes** anywhere: docs, code, UI text, commit messages. Use icons (Atlaskit icons or our own SVGs) where visuals are needed.
+2. **No AI-sloppy UI/UX.** Every screen must look deliberate and premium. Follow the design direction in section 8, not a generic template.
+3. **Git.** Commit and push at meaningful points.
+   - Never commit or push as Claude, Kiro or any other AI agent.
+   - Never add an AI as co-author, contributor or collaborator: no `Co-Authored-By` lines for AI tools.
+   - Commits go only through the team members' own GitHub accounts: `ahammadshawki8` (Shawki) and `ashfaqstu` (Ashfaq).
+4. **Plan.md is the only planning and status doc.** No summary files after tasks. Two other docs are allowed:
+   - `README.md` (public facing)
+   - `JUDGES.md` (install and test guide for judges)
+5. **Update the progress log and checkboxes** in this file after every meaningful piece of work.
+6. **Work is serial, never parallel.** Only the person holding the baton edits the repo. Hand over using the protocol in section 12.
+7. **AI never decides money or scope.**
+   - Every number shown to a client comes from Jira estimates and the deterministic solver.
+   - AI (Rovo) only interprets text and explains.
+8. **The client never sees internal data.** Hourly cost, margin and internal comments never reach the customer portal.
+9. **Demo data is clearly labelled `[Sample]`** and can be removed in one click.
+10. **Never fake a working feature in the video.** If something only works with seeded data, say so in JUDGES.md.
+11. **The judge path must work on a fresh site** using only the install link and JUDGES.md.
+
+---
+
+## 1. Project inputs (locked)
+
+- **Name:** Handshake
+- **Tagline:** Turn every scope change into a handshake
+- **Elevator pitch (176 characters):** Agencies lose money doing unpaid extra work for clients. Handshake helps both sides agree on a fair trade in minutes, then updates the Jira plan and the contract automatically.
+- **Competition:** Codegeist 2026, https://codegeist2026.devpost.com/
+- **Deadline:** Tue 22 Dec 2026, 12:00 PT, which is **Wed 23 Dec 02:00 Bangladesh time (BST, UTC+6)**.
+  - Internal target: submitted by **22 Dec 22:00 BST**.
+- **Category:** Apps for Business Teams. Fallback: Specialized Industries (agencies).
+- **Bonus prizes to tick:**
+  - Best Agents (rovo:agent + reusable actions), the primary target
+  - Teamwork Graph
+  - Atlassian MCP
+- **Repo:** https://github.com/ahammadshawki8/handshake (private for now; make it public before submission)
+- **Platform:** Atlassian Forge (required). Products:
+  - Jira (required)
+  - Jira Service Management (customer portal + approvals)
+  - Confluence
+  - Rovo, Teamwork Graph
+- **Background research:** `../Codegeist_2026_Idea_Report.md`, `../research_notes_2026-12-18.md`, `../Codegeist_2026_Four_Shortlisted_Ideas.md`
+
+---
+
+## 2. Team and split (50/50, serial)
+
+- **Shawki (`ahammadshawki8`)**
+  - Phase 1: planning and scaffold.
+  - Phase 3: finalizes the product end to end, then video editing (16 to 24 h), the Devpost story and the submission.
+- **Ashfaq (`ashfaqstu`)**
+  - Phase 2: builds the product end to end, tests the install link, writes JUDGES.md, records a raw walkthrough for Shawki.
+
+| Phase | Owner | Window (BST) | Ends with |
+|---|---|---|---|
+| 1. Plan + scaffold | Shawki | 18 Dec to 19 Dec morning | Handover 1 to Ashfaq |
+| 2. Build | Ashfaq | 19 Dec to **21 Dec 18:00** | Handover 2 to Shawki |
+| 3. Finalize + video + submit | Shawki | 21 Dec 18:00 to 22 Dec 22:00 | Submitted |
+
+Only two handovers are planned. If Ashfaq is blocked, a short mid-build handover is allowed, but avoid it.
+
+---
+
+## 3. Description
+
+Handshake is a Forge app for agencies that deliver fixed-price client projects in Jira. When a client asks for "one more thing", Handshake reads the agreed scope and finds fair ways to fit the request:
+- **pay** for it;
+- **swap** it for optional work that has not started;
+- **defer** it to a later phase;
+- **mix**: swap part and pay the rest.
+
+It shows only valid trades: it never removes something another feature depends on. The client sees client-safe options in the Jira Service Management portal and approves one on their own phone. Once approved, Handshake updates:
+- the Jira plan;
+- the contract annex in Confluence;
+- the budget ledger.
+
+If anything changed while the client was deciding, the approval is refused and a fresh proposal is made.
+
+---
+
+## 4. Problem statement
+
+**Who.** Software and digital agencies that sell fixed-price projects and run delivery in Jira:
+- the agency project manager or account lead;
+- the agency owner, who carries the margin;
+- the client, who does not use Jira.
+
+**Pain.** A client asks for more mid-project without more budget. The agency says yes to keep them happy, developers work unpaid hours and the project slips. Approvals happen by email and the decision never reaches the Jira plan.
+
+**Why existing tools fail.**
+- Scope apps detect and record change, but do not help both sides reach an agreement and apply it:
+  - Marketplace: ScopeDebt, ScopeProfit, Scope Guard, ScopePulse
+  - 2026 entries: MarginGuard, ChangeGuard, Notchcard
+- JSM approvals can capture a yes or no, but they do not know which trades are valid.
+
+---
+
+## 5. Research and key numbers (cite in Devpost; verify the starred ones before submission)
+
+| Fact | Source |
+|---|---|
+| *57% of surveyed agencies lose USD 1,000 to 5,000 per month on unbilled work (Ignition 2025; covers unbilled work generally, not only scope creep) | https://www.ignitionapp.com/news/2025-agency-pricing-cashflow-report |
+| An agency with about 800 clients and 150 staff asked the Atlassian Community how to manage client change requests in Jira Cloud | https://community.atlassian.com/forums/discussion/3174281/change-request-management |
+| Teams export budgets to spreadsheets and approve changes by email because clients do not use Jira | https://community.atlassian.com/forums/discussion/3321180/how-do-you-show-budget-and-get-change-approvals-from-a-client-who-doesnt-use-jira |
+| JSM portal customers can approve without an agent licence | https://support.atlassian.com/jira-service-management-cloud/docs/what-are-approvals/ |
+| *Find one more independent statistic on scope creep or fixed-price overruns (for example PMI Pulse of the Profession) | to research in Phase 3 |
+
+What the judges told us (Adam Moore, Forge Group PM, build session at 27:30):
+- Solve a real customer problem on the platform.
+- Fit seamlessly into existing workflows.
+- Make it Marketplace-worthy.
+- Show one golden journey in the video.
+
+---
+
+## 6. Features (each lists what it depends on)
+
+| ID | Feature | Depends on | Priority |
+|---|---|---|---|
+| F1 | **Setup + sample data**: one click creates a `[Sample]` agency project (software project with 10 to 12 tasks, estimates, one hard dependency chain, optional/required flags), a JSM service project "Client Requests" with a change-request type and approval step, and a Confluence contract page. One click removes it. | none | P0 |
+| F2 | **Scope baseline**: snapshot of the approved scope (task keys, estimates, status, optional/required, dependencies, rate, budget); versioned, with a plan hash | F1 | P0 |
+| F3 | **Trade solver** (deterministic, section 9) returning pay / swap / defer / mix options, with reasons for blocked swaps | F2 | P0 |
+| F4 | **Trade Board** (Jira project page): the request, a budget meter, option cards, an explanation when a swap is invalid, a "Send to client" button | F3 | P0 |
+| F5 | **Client view in the portal**: a request-detail panel showing client-safe options and the price difference; the client picks one; native JSM approval records the decision; QR code on the Trade Board for the phone | F4 | P0 |
+| F6 | **Stale-proof approval**: the proposal stores the plan hash; on approval the hash is recomputed; on mismatch the proposal is voided, the client is told, and a new proposal is offered | F2, F5 | P0 |
+| F7 | **Apply the deal**: new task created and estimated; swapped tasks moved to a `Phase 2` version with a comment; links updated; Confluence annex page "Change Agreement CR-n" written; ledger updated; idempotent by approval key | F5, F6 | P0 |
+| F8 | **Scope Broker Rovo agent**: interprets the free-text request, quotes the matching contract clause, explains options. Actions: `get_scope_baseline`, `find_trades`, `explain_trade`, `create_change_request` | F3 | P1 |
+| F9 | **Teamwork Graph context**: curated query for work item dependencies (blocks/links) and owners; shown as "Who is affected" on option cards; feeds the solver's dependency set when available | F2 | P1 |
+| F10 | **rovo:mcp**: exposes the F8 actions to Claude Code, Cursor and others | F8 | P2 |
+| F11 | **Deal ledger**: every trade per client, hours swapped, money recovered, goodwill exceptions with reason | F7 | P2 |
+| F12 | **Workflow validator** (optional): blocks moving an unapproved, out-of-scope task to In Progress | F2 | P3 |
+| F13 | **Issue panel**: on any task, shows whether it is in the baseline, swapped or deferred, and its deal history | F7 | P2 |
+
+---
+
+## 7. Core user journey (the golden journey; the video follows this)
+
+1. **Mira** (agency PM) runs a fixed-price USD 3,000 website for client **Northwind Bakery**.
+2. The client raises a portal request: "Can we add multilingual support?"
+3. In Jira, Mira opens the **Trade Board**:
+   - The Scope Broker agent turns the request into a scope item and quotes contract clause 4.2.
+   - Mira confirms an estimate of 12 h.
+4. The solver shows four options:
+   - Pay USD 360.
+   - Swap the blog (8 h) and the newsletter signup (4 h).
+   - Defer to Phase 2.
+   - Swap the blog and pay USD 120.
+5. Mira tries to swap the payment form. Handshake blocks it and explains that checkout depends on it.
+6. Mira sends the options to the client. A QR code appears.
+7. The client scans it on their phone, sees the options in plain words, and approves "Swap blog + newsletter".
+8. On Mira's laptop, the Jira plan updates live:
+   - the multilingual task is added;
+   - the blog and the newsletter move to Phase 2;
+   - the Confluence annex is written;
+   - the budget meter still reads USD 3,000.
+9. **Stale-approval check:** with a proposal pending, a dev logs that the blog has started. The client approves, and Handshake refuses and re-proposes.
+
+---
+
+## 8. Design direction (locked in Phase 1; refine in Phase 3)
+
+- **Feel:** a calm deal room rather than a dashboard.
+  - Native to Atlassian: Atlaskit tokens, typography and spacing, so it feels first-party in Jira and the portal.
+  - One signature element: the **balance bar**, a horizontal scale that shows scope added against scope released and tips visibly as options are chosen.
+- **Colour:** Atlaskit neutrals plus one accent for "agreed" (deep teal) and one for "costs money" (amber). Red only for blocked swaps.
+- **Option cards:**
+  - Show the title, a one-line consequence ("Blog moves to Phase 2"), the price difference, and the "affected" people (avatars from the Teamwork Graph).
+  - No walls of text.
+- **Portal view (phone first):**
+  - Large tap targets and plain language, with no internal terms (no "story points", no "estimate").
+  - A confirmation screen with a handshake icon (our own SVG).
+- **Motion:** subtle. The balance bar animates between options, and a completed deal briefly highlights the changed tasks.
+- **Copy rules:** short sentences, no jargon, no emojis, no long dashes.
+- **Avoid:** generic AI gradients, glassmorphism and emoji badges.
+
+---
+
+## 9. Architecture
+
+```
+            Client (phone)                            Agency PM (laptop)
+                 |                                            |
+   JSM customer portal                            Jira project page: Trade Board
+   portal request-detail panel (Custom UI)        issue panel, admin/setup page (Custom UI)
+                 |                                            |
+                 +------------------- Forge bridge -----------+
+                                       |
+                              Forge resolvers (Node)
+          +-----------------+----------+-----------+--------------------+
+          |                 |                      |                    |
+   Baseline service   Trade solver         Proposal service      Deal executor
+   (snapshot, hash)   (deterministic)      (send, version,       (idempotent writes:
+          |                 |               stale check)          Jira, Confluence,
+          |                 |                      |              ledger)
+          +--------+--------+----------+-----------+--------------------+
+                   |                   |
+           Forge storage         Atlassian APIs
+           (KVS entities:        Jira REST (asApp), JSM REST (approvals, portal),
+           baselines,            Confluence REST (annex page),
+           proposals, deals,     Teamwork Graph (requestTeamworkGraph, curated query)
+           ledger, settings)
+                   |
+   Rovo agent "Scope Broker" + actions ---- rovo:mcp (same actions for external agents)
+   Events: avi:jira:updated:issue (approval/status change) -> async queue -> Deal executor
+```
+
+### Modules (manifest; verify names against current Forge docs)
+
+- `jira:projectPage`: Trade Board
+- `jira:issuePanel`: scope status per task
+- `jira:adminPage`: setup, sample data, rate and settings
+- `jiraServiceManagement:portalRequestDetail` (or the current portal panel module): client view
+- `trigger` on Jira issue events
+- `consumer` + `queue` for async execution
+- `rovo:agent`, `action` (x4), `rovo:mcp`
+- `function`, `resource` entries
+
+### Scopes (keep minimal)
+
+- `read:jira-work`, `write:jira-work`, `manage:jira-project` (versions)
+- JSM read/write as needed
+- Confluence read/write page
+- `storage:app`
+- `read:graph:issue:jira` and the related graph scopes
+- `read:app-system-token` only if needed
+
+### Data model (KVS entities)
+
+- **Baseline:** `{ projectKey, version, items[{key, summary, estimateH, status, optional, dependsOn[]}], rate, budget, hash, createdAt }`
+- **Proposal:** `{ id, requestKey, baselineHash, options[], clientSafeOptions[], status: draft|sent|approved|void, chosenOptionId }`
+- **Deal:** `{ id, approvalKey (unique), proposalId, applied: bool, changes[], annexPageId, createdAt }`
+- **Ledger:** append-only entries per project/client
+
+### Known platform notes (from research)
+
+- Teamwork Graph needs an org-admin install, and missing scopes fail silently. Use curated queries; persisted queries had a 502 bug in Nov.
+- Workaround for rovo:mcp with Jira + Confluence installs: community thread 103670.
+- From 5 Jan 2027, `app.rovo` metadata is required for mcp and skill. Add it now.
+- Forge LLMs are not needed. Use Rovo for language and keep the app "Runs on Atlassian" (no egress) if possible.
+
+---
+
+## 10. Trade solver spec (deterministic)
+
+**Inputs**
+- Baseline items.
+- The new request R with a confirmed estimate `eR`.
+- `rate`.
+- Optional `maxPay`.
+
+**Candidate items** must satisfy all of:
+- `optional == true`
+- status is not In Progress or Done
+- the item is not depended on by any required item that stays in scope (follow the dependency closure)
+
+**Algorithm**
+- Enumerate subsets of candidates (n up to about 15, brute force is fine; use DP if larger) where the swapped hours lie between `eR - tolerance` and `eR + tolerance`.
+- Score each subset by:
+  - client value lost: `sum(priorityWeight)`
+  - schedule impact
+  - leftover money
+
+**Options returned**
+- **Pay:** `eR * rate`.
+- **Swap:** the best 1 or 2 exact-or-close subsets.
+- **Mix:** the best partial swap plus pay for the remaining hours.
+- **Defer:** R goes to Phase 2 at USD 0 now.
+- Keep only Pareto-optimal options, at most 4.
+
+**Blocked explanation.** For any item the PM tries to remove manually, return the dependency chain: "Checkout depends on Payment form".
+
+**Unit tests (Jest)**
+- dependency closure
+- no In Progress or Done items
+- exact swap
+- mix
+- empty candidate set
+- stale hash detection
+- idempotent execution
+
+---
+
+## 11. Implementation checklist (ordered; demo-critical first)
+
+### Phase 1: Shawki (plan + scaffold)
+
+- [x] Lock idea, name, tagline, pitch
+- [x] Create private repo, invite ashfaqstu
+- [x] Write Plan.md
+- [ ] Ashfaq accepts the repo invite
+- [ ] `forge create` the app scaffold (UI Kit or Custom UI + React), manifest with stubbed modules, first deploy
+- [ ] `forge site provision` dev site (Rovo-enabled Codegeist site); JSM and Confluence available
+- [ ] README stub, MIT licence, .gitignore
+- [ ] Handover 1 note in the progress log
+
+### Phase 2: Ashfaq (build), in this order
+
+**P0: must work for the video**
+- [ ] F1 setup + sample data + remove sample (admin page), idempotent re-run
+- [ ] F2 baseline snapshot + plan hash
+- [ ] F3 solver + Jest tests (section 10)
+- [ ] F4 Trade Board UI with the balance bar, option cards, blocked-swap explanation, Send to client, QR code
+- [ ] F5 portal client view (phone first) + native JSM approval wiring
+- [ ] F6 stale-approval check + re-propose flow
+- [ ] F7 deal executor: Jira changes, Phase 2 version, Confluence annex, ledger, idempotency
+
+**P1: bonus prizes**
+- [ ] F8 Scope Broker Rovo agent + 4 actions (prompt in a resource file)
+- [ ] F9 Teamwork Graph curated query (dependencies + owners) shown on option cards
+- [ ] F13 issue panel
+
+**P2: nice to have**
+- [ ] F10 rovo:mcp exposing the same actions (+ `app.rovo` metadata)
+- [ ] F11 deal ledger page
+
+**Ship readiness**
+- [ ] Distribution: share the install link; install on a second clean site and run the golden journey from JUDGES.md
+- [ ] JUDGES.md: requirements (site with JSM + Confluence + Rovo, org admin), steps, expected numbers, cleanup
+- [ ] One install swap in community thread 103885
+- [ ] Record a raw screen walkthrough of the golden journey for Shawki (unedited is fine)
+- [ ] Handover 2 note: what works, known issues, App ID, install link
+
+### Phase 3: Shawki (finalize + video + submit)
+
+- [ ] Fresh-site run of JUDGES.md; fix rough edges and polish the UI copy
+- [ ] Verify starred research numbers; add one more source
+- [ ] Video (under 5 minutes, section 13) recorded, edited and uploaded publicly to YouTube
+- [ ] Devpost story (template `devpostStoryRule.md`), images, architecture poster
+- [ ] Submission form (section 14), make the repo public, submit by 22 Dec 22:00 BST
+
+### Cut list (cut from the top of this list first if behind)
+
+1. F12 workflow validator
+2. F11 ledger page
+3. F10 MCP
+4. F13 issue panel
+5. F9 avatars (keep the query in a minimal form for the bonus)
+
+**Never cut:** F1 to F7 and F8.
+
+---
+
+## 12. Handover protocol
+
+The person handing over:
+1. Commits and pushes everything.
+2. Updates the checkboxes.
+3. Writes a progress log entry with:
+   - what was done;
+   - what is next (exact checkbox);
+   - known bugs;
+   - deploy state (`forge deploy` env, installed sites);
+   - the App ID and install link.
+
+The person receiving starts by reading Plan.md top to bottom and running the golden journey once before changing anything.
+
+---
+
+## 13. Testing and demo plan
+
+**Tests**
+- Jest unit tests for the solver, the hash and idempotency.
+- A manual golden-journey checklist on a clean site before each handover.
+
+**Edge cases**
+- an empty candidate set (only Pay and Defer are offered)
+- the client rejects every option
+- a double approval event
+- the client opens the portal link as a different customer
+- the app is uninstalled and reinstalled
+
+**Video outline (under 4:45)**
+
+| Time | Content |
+|---|---|
+| 0:00 to 0:15 | Wow: split screen, the phone tap "Approve swap", Jira replans live |
+| 0:15 to 0:45 | Problem: agency story, numbers, the email-approval workaround |
+| 0:45 to 2:45 | Golden journey (section 7) |
+| 2:45 to 3:30 | Stale approval refused; idempotency; the ledger |
+| 3:30 to 4:15 | Under the hood: architecture, manifest modules, Rovo agent, Teamwork Graph query, MCP call from Claude Code |
+| 4:15 to 4:40 | Impact and close with the tagline |
+
+---
+
+## 14. Submission checklist
+
+- [ ] App built on Forge, integrating Jira, JSM, Confluence, Rovo and Teamwork Graph
+- [ ] Install link (distribution "sharing" enabled) + App ID from the developer console
+- [ ] JUDGES.md / testing instructions covering every configuration step (MCP: remind judges to enable tools in app settings)
+- [ ] Public YouTube video under 5 minutes, no copyrighted music
+- [ ] Category: Business Teams, with a short explanation
+- [ ] Bonus prizes ticked, with a write-up for each (Agents, Teamwork Graph, MCP)
+- [ ] Description, plus how it meets the technology requirement
+- [ ] Form fields:
+  - project start date
+  - the "Which AI tools" answer: Claude Code
+  - Forge feedback
+  - survey
+  - eligibility checkboxes
+- [ ] Teammate ashfaqstu added on Devpost and invitation accepted
+- [ ] Repo public, MIT licence, README
+
+---
+
+## 15. Risks and fallbacks
+
+| Risk | Fallback |
+|---|---|
+| Portal custom panel module limits (customer context, actions) | Client picks the option with a portal form field (select list) plus native approval; the panel only displays options |
+| Approval event not delivered as expected | Trigger on status transition of the change request to Approved; idempotent executor |
+| Teamwork Graph returns empty data on judges' sites | Solver uses Jira issue links directly; option cards hide the avatars; still show the graph query in the video from our site |
+| rovo:mcp bug with Jira + Confluence install | Apply the workaround from thread 103670; otherwise demo MCP on the dev site and document it |
+| Confluence write fails on the judges' site (Jira-only install) | Make Confluence optional; write the annex as a Jira comment + attachment instead |
+| Time overrun in Phase 2 | Follow the cut list; Shawki's 30-hour window is protected |
+| Name clash ("Handshake") on Marketplace/Devpost | Check in Phase 1; fallback names: Swapline, Barter |
+
+---
+
+## 16. Current status
+
+Phase 1 (Shawki): Plan.md written, repo created, Ashfaq invited. Next: Forge scaffold and dev site.
+
+## 17. Progress log
+
+- **2026-12-18 (Shawki):**
+  - Research and idea selection finished. Handshake (ex-ScopeDeal) locked with its name, tagline and pitch.
+  - Private repo created and ashfaqstu invited.
+  - Plan.md written.
+  - Next: Forge scaffold (section 11, Phase 1).
