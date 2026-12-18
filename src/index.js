@@ -15,6 +15,7 @@ import {
 import { runSampleStep, sampleStatus, removeSample } from './lib/sample';
 import { jira, route } from './lib/http';
 import { tradesForProject, evaluateForProject, canBrowseProject } from './lib/trades';
+import { listRequests, getRequest, rememberDraft, sendProposal, proposalStatus } from './lib/proposals';
 
 const resolver = new Resolver();
 
@@ -130,8 +131,56 @@ const boardOnly = (fn) =>
     return fn({ ...req, projectKey });
   });
 
-resolver.define('board.findTrades', boardOnly(({ payload, projectKey }) => tradesForProject({ ...payload, projectKey })));
+resolver.define(
+  'board.overview',
+  boardOnly(async ({ projectKey, context }) => {
+    const config = await getConfig(projectKey);
+    if (!config?.baselineVersion) return { connected: false, projectKey, isAdmin: await isJiraAdmin(context.accountId) };
+    return {
+      connected: true,
+      projectKey,
+      projectName: config.projectName,
+      price: config.price,
+      rate: config.rate,
+      currency: config.currency || 'USD',
+      approvers: config.approvers || [],
+      deskKey: config.desk?.projectKey,
+      requests: await listRequests(config),
+    };
+  }),
+);
+
+const boardConfig = async (projectKey) => {
+  const config = await getConfig(projectKey);
+  if (!config?.baselineVersion) throw new Error('Finish Handshake setup for this project first.');
+  return config;
+};
+
+resolver.define('board.request', boardOnly(async ({ payload, projectKey }) => getRequest(await boardConfig(projectKey), payload.requestKey)));
+
+resolver.define(
+  'board.findTrades',
+  boardOnly(async ({ payload, projectKey }) => {
+    const result = await tradesForProject({ ...payload, projectKey });
+    if (payload.requestKey) {
+      const config = await boardConfig(projectKey);
+      await getRequest(config, payload.requestKey); // proves the request belongs to this project's desk
+      await rememberDraft(payload.requestKey, result.request);
+    }
+    return result;
+  }),
+);
+
 resolver.define('board.evaluateSwap', boardOnly(({ payload, projectKey }) => evaluateForProject({ ...payload, projectKey })));
+
+resolver.define(
+  'board.send',
+  boardOnly(async ({ payload, projectKey, context }) =>
+    sendProposal({ config: await boardConfig(projectKey), requestKey: payload.requestKey, summary: payload.summary, estimateH: payload.estimateH, accountId: context.accountId }),
+  ),
+);
+
+resolver.define('board.proposal', boardOnly(async ({ payload, projectKey }) => proposalStatus(await boardConfig(projectKey), payload.requestKey)));
 
 // ---- Setup: sample data ----
 resolver.define('sample.status', adminOnly(() => sampleStatus()));

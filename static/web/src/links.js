@@ -20,3 +20,9 @@ export const openNew = (url) => (e) => {
   if (e) e.preventDefault();
   router.open(url);
 };
+
+// The Handshake setup page (jira:adminPage) lives at /jira/settings/apps/<appId>/<environmentId>.
+export function setupUrl(context) {
+  const m = /extension\/([^/]+)\/([^/]+)\//.exec(context?.localId || '');
+  return m ? `${context.siteUrl}/jira/settings/apps/${m[1]}/${m[2]}` : `${context.siteUrl}/jira/settings/apps`;
+}

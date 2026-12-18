@@ -1,0 +1,110 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import Lozenge from '@atlaskit/lozenge';
+import SectionMessage from '@atlaskit/section-message';
+import Spinner from '@atlaskit/spinner';
+import { call } from '../api';
+import { usd, ago } from '../format';
+import { openNew, setupUrl } from '../links';
+import RequestView from './RequestView';
+
+const STATE = {
+  sent: { label: 'Options sent', appearance: 'inprogress' },
+  approved: { label: 'Agreed', appearance: 'success' },
+  void: { label: 'Needs fresh options', appearance: 'moved' },
+  declined: { label: 'Declined', appearance: 'removed' },
+};
+
+// The Trade Board (jira:projectPage, Plan.md F4): a calm deal room for the agency PM.
+export default function TradeBoard({ context }) {
+  const [board, setBoard] = useState(null);
+  const [error, setError] = useState(null);
+  const [active, setActive] = useState(null);
+
+  const load = useCallback(async () => {
+    try {
+      const b = await call('board.overview');
+      setBoard(b);
+      setError(null);
+      setActive((a) => a || b.requests?.find((r) => r.statusCategory !== 'done')?.key || b.requests?.[0]?.key || null);
+    } catch (e) {
+      setError(e.message);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  if (error) {
+    return (
+      <main className="page">
+        <SectionMessage appearance="error" title="The Trade Board could not load">
+          <p>{error}</p>
+        </SectionMessage>
+      </main>
+    );
+  }
+  if (!board) {
+    return (
+      <div className="center">
+        <Spinner size="large" label="Loading the Trade Board" />
+      </div>
+    );
+  }
+
+  if (!board.connected) {
+    return (
+      <main className="page">
+        <h1 className="title">Trade Board</h1>
+        <SectionMessage appearance="information" title="This project is not connected to Handshake yet">
+          {board.isAdmin ? (
+            <>
+              <p>Connect it in Handshake setup: the fixed price, the optional tasks, the client desk and the approver.</p>
+              <div className="links" style={{ marginTop: 8 }}>
+                <a href={setupUrl(context)} onClick={openNew(setupUrl(context))}>
+                  Open Handshake setup
+                </a>
+              </div>
+            </>
+          ) : (
+            <p>Ask a Jira administrator to connect this project in Handshake setup.</p>
+          )}
+        </SectionMessage>
+      </main>
+    );
+  }
+
+  const open = board.requests.filter((r) => r.statusCategory !== 'done');
+  return (
+    <main className="board">
+      <header className="board-head">
+        <div>
+          <h1 className="title">Trade Board</h1>
+          <p className="subtle">
+            {board.projectName} · fixed price {usd(board.price)} · approver {board.approvers.map((a) => a.displayName).join(', ') || 'not set'}
+          </p>
+        </div>
+      </header>
+      <div className="board-body">
+        <nav className="inbox" aria-label="Client requests">
+          <div className="inbox-title">
+            Client requests <span className="subtlest">{open.length} open</span>
+          </div>
+          {board.requests.length === 0 && <p className="note">No requests yet. They appear here when the client asks in the portal.</p>}
+          {board.requests.map((r) => (
+            <button type="button" key={r.key} className={`inbox-item ${active === r.key ? 'on' : ''}`} onClick={() => setActive(r.key)} aria-current={active === r.key}>
+              <span className="inbox-summary">{r.summary}</span>
+              <span className="inbox-meta">
+                {r.reporter?.displayName || 'Client'} · {ago(r.created)}
+              </span>
+              {r.proposal && STATE[r.proposal.status] && <Lozenge appearance={STATE[r.proposal.status].appearance}>{STATE[r.proposal.status].label}</Lozenge>}
+            </button>
+          ))}
+        </nav>
+        <section className="board-main">
+          {active ? <RequestView key={active} requestKey={active} projectKey={board.projectKey} onChanged={load} /> : <p className="subtle">Pick a request.</p>}
+        </section>
+      </div>
+    </main>
+  );
+}

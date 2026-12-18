@@ -318,10 +318,10 @@ What the judges told us (Adam Moore, Forge Group PM, build session at 27:30):
 ### Phase 2: Ashfaq (build), in this order
 
 **P0: must work for the video**
-- [ ] F1 setup: use with my project + sample data + remove sample (admin page), idempotent re-run. Backend verified end to end on the dev site; the admin screens still need a browser check.
+- [x] F1 setup: use with my project + sample data + remove sample (admin page), idempotent re-run (Ashfaq confirmed the screens in the browser on 19 Dec)
 - [x] F2 baseline snapshot + plan hash (Jest: 11 unit tests)
 - [x] F3 solver + Jest tests (section 10): `src/lib/solver.js`, 20 solver tests; verified live on NWB
-- [ ] F4 Trade Board UI with the balance bar, option cards, blocked-swap explanation, Send to client, QR code
+- [ ] F4 Trade Board UI with the balance bar, option cards, blocked-swap explanation, Send to client, QR code. Built and the send path verified as the app; waiting for a browser check.
 - [ ] F5 portal client view (phone first) + native JSM approval wiring
 - [ ] F6 stale-approval check + re-propose flow
 - [ ] F7 deal executor: Jira changes, Phase 2 version, Confluence annex, ledger, idempotency
@@ -547,3 +547,9 @@ Phase 1 done. **Baton is with Ashfaq (Phase 2).** Start at section 11, Phase 2, 
   - 31 unit tests pass. Live on NWB the solver returns exactly the journey's four options (Pay USD 360; Swap Blog and Newsletter signup; Swap Blog and pay USD 120; Do it in Phase 2) and blocks Payment form with "Online checkout depends on Payment form."
   - The hash format changed, so NWB was re-locked as baseline v2 (self-test action `lock`).
   - Next: F4 Trade Board.
+- **2026-12-19 (Ashfaq), F4 Trade Board.**
+  - Backend: `src/lib/proposals.js` (inbox from the client desk, request detail, drafts, Send to client), `src/lib/proposal-model.js` (client-safe copy with neutral option ids; Jest proves no hours, rate, keys or people reach the client). Resolvers `board.overview|request|findTrades|evaluateSwap|send|proposal`, all Trade Board only and project-permission checked.
+  - Send to client recomputes the options on the server, stores the proposal with the plan hash and baseline version, sets the Approvers field (looked up by name, cached), posts a public comment, and marks an older sent proposal as superseded.
+  - UI: inbox, request with the client's words, scope name (plain rule turns "Can we add X?" into "X") and the PM's estimate, Ask Scope Broker (rovo.open), the balance bar (tips under unpaid work, levels when an option covers it), option cards, Try your own swap with the blocked explanation, Send, sent state with a QR code to the portal request, 5 s status polling until F7 adds Realtime.
+  - Verified as the app with the self-test `sendcheck` on a throwaway request: approval pending with the approver, public comment by Handshake, request deleted after.
+  - 34 unit tests pass. Next: Ashfaq clicks through the board; then F5 client view.

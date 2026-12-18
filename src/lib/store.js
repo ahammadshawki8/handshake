@@ -65,3 +65,30 @@ export async function deleteBaselines(projectKey) {
   } while (cursor);
   await kvs.delete(K.baselineCurrent(projectKey));
 }
+
+// ---- Trade Board (F4) and proposals (F5, F6) ----
+// Draft: what the PM confirmed for a request before sending (scope item name and estimate).
+// Proposal: { id, projectKey, requestKey, request, planHash, baselineVersion, options, clientOptions,
+//             status: 'sent' | 'approved' | 'void' | 'declined' | 'superseded', chosenOptionId, sentBy, sentAt, ... }
+const P = {
+  draft: (requestKey) => `draft#${requestKey}`,
+  proposal: (requestKey, id) => `proposal#${requestKey}#${id}`,
+  proposalCurrent: (requestKey) => `proposal-current#${requestKey}`,
+  meta: (name) => `meta#${name}`,
+};
+
+export const getDraft = (requestKey) => kvs.get(P.draft(requestKey));
+export const saveDraft = (requestKey, draft) => kvs.set(P.draft(requestKey), { ...draft, updatedAt: new Date().toISOString() });
+
+export async function getCurrentProposal(requestKey) {
+  const id = await kvs.get(P.proposalCurrent(requestKey));
+  return id ? kvs.get(P.proposal(requestKey, id)) : null;
+}
+export const getProposal = (requestKey, id) => kvs.get(P.proposal(requestKey, id));
+export async function saveProposal(proposal, { current = true } = {}) {
+  await kvs.set(P.proposal(proposal.requestKey, proposal.id), proposal);
+  if (current) await kvs.set(P.proposalCurrent(proposal.requestKey), proposal.id);
+}
+
+export const getMeta = (name) => kvs.get(P.meta(name));
+export const saveMeta = (name, value) => kvs.set(P.meta(name), value);
