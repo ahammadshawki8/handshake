@@ -177,31 +177,33 @@ resources:
 
 permissions:
   scopes:
-    - read:jira-work
-    - write:jira-work
-    - read:jira-user
+    read:jira-work: {}
+    write:jira-work: {}
+    read:jira-user: {}
     # Setup creates the client desk and sample projects, and versions for Phase 2
-    - manage:jira-project
-    - manage:jira-configuration
+    manage:jira-project: {}
+    manage:jira-configuration: {}
     # Client requests, approvals and portal customers
-    - read:servicedesk-request
-    - write:servicedesk-request
-    - manage:servicedesk-customer
+    read:servicedesk-request: {}
+    # Offline impersonation: the client approver's tap records the native approval as them, with no consent prompt
+    write:servicedesk-request:
+      allowImpersonation: true
+    manage:servicedesk-customer: {}
     # The "Ask for a change" request type: create it, and remove the template's IT types
-    - read:requesttype:jira-service-management
-    - write:requesttype:jira-service-management
+    read:requesttype:jira-service-management: {}
+    write:requesttype:jira-service-management: {}
     # Contract page and the change agreement annex
-    - read:confluence-content.all
-    - read:confluence-space.summary
-    - write:confluence-content
-    - write:confluence-space
-    - search:confluence
+    read:confluence-content.all: {}
+    read:confluence-space.summary: {}
+    write:confluence-content: {}
+    write:confluence-space: {}
+    search:confluence: {}
     # Confluence REST v2 (the v1 space endpoints are removed)
-    - read:space:confluence
-    - write:space:confluence
-    - read:page:confluence
-    - write:page:confluence
-    - storage:app
+    read:space:confluence: {}
+    write:space:confluence: {}
+    read:page:confluence: {}
+    write:page:confluence: {}
+    storage:app: {}
 
 app:
   runtime:

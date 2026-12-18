@@ -42,3 +42,14 @@ test('a client choice maps back to the internal option', () => {
   expect(internalOptionFor(proposal, 'option-2').id).toBe('swap:NWB-8+NWB-9');
   expect(internalOptionFor(proposal, 'option-9')).toBeNull();
 });
+
+import { planSnapshot, describePlanChanges } from '../src/lib/proposal-model';
+
+test('describes what moved in the plan, for the stale-approval message', () => {
+  const before = planSnapshot(items);
+  const after = before.map((i) => (i.summary === 'Blog' ? { ...i, status: 'In Progress', statusCategory: 'indeterminate' } : i));
+  expect(describePlanChanges(before, after)).toEqual(['Blog moved to In Progress']);
+  const more = [...after.filter((i) => i.summary !== 'Instagram feed'), { key: 'NWB-99', summary: 'Gift cards', estimateH: 3, statusCategory: 'new', optional: false, versions: [] }];
+  expect(describePlanChanges(before, more)).toEqual(['Blog moved to In Progress', 'Gift cards was added', 'Instagram feed was removed']);
+  expect(describePlanChanges(before, before)).toEqual([]);
+});

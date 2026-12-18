@@ -322,8 +322,8 @@ What the judges told us (Adam Moore, Forge Group PM, build session at 27:30):
 - [x] F2 baseline snapshot + plan hash (Jest: 11 unit tests)
 - [x] F3 solver + Jest tests (section 10): `src/lib/solver.js`, 20 solver tests; verified live on NWB
 - [ ] F4 Trade Board UI with the balance bar, option cards, blocked-swap explanation, Send to client, QR code. Built and the send path verified as the app; waiting for a browser check.
-- [ ] F5 portal client view (phone first) + native JSM approval wiring
-- [ ] F6 stale-approval check + re-propose flow
+- [ ] F5 portal client view (phone first) + native JSM approval wiring. Built and verified as the app on throwaway requests; waiting for a browser and phone check.
+- [ ] F6 stale-approval check + re-propose flow. Check on panel load and on tap is built and verified; the executor re-check comes with F7.
 - [ ] F7 deal executor: Jira changes, Phase 2 version, Confluence annex, ledger, idempotency
 
 **P1: bonus prizes**
@@ -489,6 +489,7 @@ Phase 1 done. **Baton is with Ashfaq (Phase 2).** Start at section 11, Phase 2, 
 - **Tests:**
   - `npm test`: unit tests (solver, hash, sample data).
   - `npm run test:integration`: runs the real sample setup against the dev site through shims for `@forge/api` (API token from forge.env) and `@forge/kvs` (in memory), checks the result, then deletes it permanently. Uses HST* keys so it never touches the real sample. In Git Bash set `MSYS_NO_PATHCONV=1`.
+- **Offline impersonation for the client's approval:** `write:servicedesk-request` has `allowImpersonation: true`, so the portal panel records the native approval with `api.asUser(context.accountId)` and no consent prompt. Forge only allows impersonating users who have access to the app: before distribution that means app contributors only (fine for the sample, where the admin plays Olivia); after sharing the install link, everyone on the site.
 - **Acting as the app, not the user:** setup calls Atlassian APIs `asApp`. With `asUser` the admin page looped on "User consent was required again after consenting" (the token service returned 401 after consent). Acting as the app also means admins and judges never see a consent prompt. Every setup resolver first checks `moduleKey` is the admin page and that the caller has the Jira ADMINISTER permission.
 - **Self-test web trigger (dev only):** `curl "<url>?token=<HS_SELFTEST_TOKEN>&action=step&step=<id>&accountId=<id>"` runs a sample step as the app; also `action=status|projects|search|admin|remove`. The URL and token sit in the gitignored `selftest.url` and `selftest.env`. Remove before distribution.
 - **Confluence:** v1 space GET is removed (410). Use v2 for spaces and pages (granular scopes `read/write:space:confluence`, `read/write:page:confluence`); the v1 space DELETE still works and is what Remove uses.
@@ -553,3 +554,10 @@ Phase 1 done. **Baton is with Ashfaq (Phase 2).** Start at section 11, Phase 2, 
   - UI: inbox, request with the client's words, scope name (plain rule turns "Can we add X?" into "X") and the PM's estimate, Ask Scope Broker (rovo.open), the balance bar (tips under unpaid work, levels when an option covers it), option cards, Try your own swap with the blocked explanation, Send, sent state with a QR code to the portal request, 5 s status polling until F7 adds Realtime.
   - Verified as the app with the self-test `sendcheck` on a throwaway request: approval pending with the approver, public comment by Handshake, request deleted after.
   - 34 unit tests pass. Next: Ashfaq clicks through the board; then F5 client view.
+- **2026-12-19 (Ashfaq), F5 client view and the F6 check.**
+  - The options are generated live by the solver from Jira, not stored demo values (shown on NWB with 3, 10, 12 and 40 h requests).
+  - `src/lib/client.js`: portal view (state, client-safe options, canChoose only for the approver), approve (approver check, F6 hash check, native JSM approval as the client through offline impersonation, public comment), decline with a note. Resolvers `client.view|approve|decline` take the request key from the Forge context only.
+  - F6: the plan hash is checked when the panel loads and on Approve. On a mismatch the proposal is voided with the reason in words (`describePlanChanges` against the plan snapshot stored at send), the Approvers field is cleared so JSM's own Approve button cannot sign stale options, the agency gets an internal comment and the client a public one. The Trade Board shows "Send fresh options".
+  - UI: phone-first portal panel with large radio cards, price line in teal or amber, Approve, "None of these work for us", our own handshake mark on the Agreed screen, read-only for anyone who is not the approver.
+  - Verified as the app (self-test `clientcheck`): Olivia can choose and Sam cannot; Approve recorded a real JSM approval; a stale proposal was refused, voided, approvers cleared, JSM approval still pending, both comments posted. 35 unit tests pass.
+  - Next: Ashfaq runs the journey in the browser and on a phone, then F7 deal executor.

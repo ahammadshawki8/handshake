@@ -16,6 +16,7 @@ import { runSampleStep, sampleStatus, removeSample } from './lib/sample';
 import { jira, route } from './lib/http';
 import { tradesForProject, evaluateForProject, canBrowseProject } from './lib/trades';
 import { listRequests, getRequest, rememberDraft, sendProposal, proposalStatus } from './lib/proposals';
+import { getClientView, approveOption, declineOptions } from './lib/client';
 
 const resolver = new Resolver();
 
@@ -181,6 +182,21 @@ resolver.define(
 );
 
 resolver.define('board.proposal', boardOnly(async ({ payload, projectKey }) => proposalStatus(await boardConfig(projectKey), payload.requestKey)));
+
+// ---- Client view in the portal (F5, F6) ----
+// The request key always comes from the Forge context, never from the payload, and the viewer is context.accountId.
+const CLIENT = 'handshake-client-view';
+const clientOnly = (fn) =>
+  safe(async (req) => {
+    if (req.context?.moduleKey !== CLIENT) throw new Error('This action is only available in the client portal.');
+    const requestKey = req.context?.extension?.request?.key;
+    if (!requestKey) throw new Error('Open this from a request in the portal.');
+    return fn({ ...req, requestKey, accountId: req.context.accountId });
+  });
+
+resolver.define('client.view', clientOnly(({ requestKey, accountId }) => getClientView({ requestKey, accountId })));
+resolver.define('client.approve', clientOnly(({ requestKey, accountId, payload }) => approveOption({ requestKey, accountId, optionId: payload.optionId })));
+resolver.define('client.decline', clientOnly(({ requestKey, accountId, payload }) => declineOptions({ requestKey, accountId, note: payload.note })));
 
 // ---- Setup: sample data ----
 resolver.define('sample.status', adminOnly(() => sampleStatus()));

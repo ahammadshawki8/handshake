@@ -16,7 +16,8 @@ export class ApiError extends Error {
 // A missing user consent throws from the Forge runtime itself; we let it through on purpose,
 // because an uncaught consent error makes Jira show the "Allow access" prompt.
 async function call(actor, product, path, { method = 'GET', body, headers = {}, allow = [] } = {}) {
-  const client = actor === 'app' ? api.asApp() : api.asUser();
+  // actor: 'app', 'user' (the signed-in user), or { accountId } for offline impersonation (scopes marked allowImpersonation).
+  const client = actor === 'app' ? api.asApp() : actor?.accountId ? api.asUser(actor.accountId) : api.asUser();
   const send = product === 'confluence' ? client.requestConfluence.bind(client) : client.requestJira.bind(client);
   const res = await send(path, {
     method,
@@ -48,6 +49,8 @@ const product = (name) => ({
   // Same as above but also returns the status, for "exists?" checks with allow: [404].
   userRaw: (path, opts) => call('user', name, path, opts),
   appRaw: (path, opts) => call('app', name, path, opts),
+  // Act as a named user without a consent prompt (offline impersonation). Only pass an accountId from the Forge context.
+  as: (accountId) => async (path, opts) => (await call({ accountId }, name, path, opts)).data,
 });
 
 export const jira = product('jira');

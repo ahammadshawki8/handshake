@@ -24,3 +24,27 @@ export function internalOptionFor(proposal, clientId) {
   const i = (proposal.clientOptions || []).findIndex((c) => c.id === clientId);
   return i >= 0 ? proposal.options[i] : null;
 }
+
+// A small copy of the plan kept with each proposal, so a stale approval can say what moved.
+export const planSnapshot = (items) =>
+  items.map((i) => ({ key: i.key, summary: i.summary, estimateH: i.estimateH, status: i.status, statusCategory: i.statusCategory, optional: i.optional, versions: i.versions || [] }));
+
+// What changed between the plan a proposal was built on and the live plan, in words for the agency.
+export function describePlanChanges(before = [], after = []) {
+  const was = Object.fromEntries(before.map((i) => [i.key, i]));
+  const now = Object.fromEntries(after.map((i) => [i.key, i]));
+  const out = [];
+  for (const i of after) {
+    const b = was[i.key];
+    if (!b) {
+      out.push(`${i.summary} was added`);
+      continue;
+    }
+    if (b.statusCategory !== i.statusCategory) out.push(`${i.summary} moved to ${i.status}`);
+    if (b.estimateH !== i.estimateH) out.push(`${i.summary} was re-estimated from ${b.estimateH} h to ${i.estimateH} h`);
+    if (b.optional !== i.optional) out.push(`${i.summary} is now ${i.optional ? 'optional' : 'required'}`);
+    if ((b.versions || []).join() !== (i.versions || []).join()) out.push(`${i.summary} changed phase`);
+  }
+  for (const b of before) if (!now[b.key]) out.push(`${b.summary} was removed`);
+  return out;
+}

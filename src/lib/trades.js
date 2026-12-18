@@ -3,10 +3,11 @@ import { getConfig, getCurrentBaseline } from './store';
 import { readItems } from './scope';
 import { planHash, inCurrentScope } from './scope-model';
 import { findTrades, evaluateSwap } from './solver';
+import { planSnapshot } from './proposal-model';
 
 // F3 service: the solver on a project's live plan. Used by the Trade Board, the Rovo actions and the self-test.
 
-async function loadPlan(projectKey) {
+export async function loadPlan(projectKey) {
   const config = await getConfig(projectKey);
   if (!config) throw new Error(`Handshake is not set up for ${projectKey}. Open Handshake setup first.`);
   const baseline = await getCurrentBaseline(projectKey);
@@ -35,6 +36,7 @@ export async function tradesForProject({ projectKey, summary, estimateH, maxPay 
     price: config.price,
     budgetH: config.price / config.rate,
     planHash: hash,
+    planItems: planSnapshot(items),
     baseline: { version: baseline.version, hash: baseline.hash, changedSinceLock: baseline.hash !== hash },
     scope: scope.map((i) => ({ key: i.key, summary: i.summary, estimateH: i.estimateH, optional: i.optional, statusCategory: i.statusCategory })),
   };

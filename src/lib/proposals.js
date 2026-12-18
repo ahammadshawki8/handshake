@@ -111,6 +111,7 @@ export async function sendProposal({ config, requestKey, summary, estimateH, acc
     requestKey,
     request: trades.request,
     planHash: trades.planHash,
+    planItems: trades.planItems,
     baselineVersion: trades.baseline.version,
     price: config.price,
     options: trades.options,

@@ -44,7 +44,7 @@ function ProposalBanner({ request, onResend, busy }) {
   if (p.status === 'approved') {
     return (
       <SectionMessage appearance="success" title={`${who} chose: ${chosen ? chosen.title : 'an option'}`}>
-        <p>Approved {ago(p.decidedAt)}. Handshake is applying the deal to the plan and the contract.</p>
+        <p>Approved {ago(p.decidedAt)} in the client portal, as a native approval.</p>
       </SectionMessage>
     );
   }

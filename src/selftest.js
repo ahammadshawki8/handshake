@@ -7,8 +7,59 @@ import { isJiraAdmin } from './index';
 import { tradesForProject, evaluateForProject, canBrowseProject } from './lib/trades';
 import { lockBaseline } from './lib/scope';
 import { getConfig } from './lib/store';
-import { sendProposal } from './lib/proposals';
+import { sendProposal, approversFieldId } from './lib/proposals';
+import { getClientView, approveOption } from './lib/client';
+import { getCurrentProposal, saveProposal } from './lib/store';
 import { jira, route } from './lib/http';
+
+async function throwaway(config, summary) {
+  const r = await jira.app(route`/rest/servicedeskapi/request`, {
+    method: 'POST',
+    body: { serviceDeskId: config.desk.id, requestTypeId: config.desk.requestTypeId, raiseOnBehalfOf: config.requesters[0].accountId, requestFieldValues: { summary } },
+  });
+  return r.issueKey;
+}
+
+// F5 + F6 on throwaway requests: client view for approver and requester, a real approval, and a refused stale one.
+async function clientCheck(projectKey, accountId) {
+  const config = await getConfig(projectKey);
+  const sam = config.requesters[0].accountId;
+  const out = {};
+  const a = await throwaway(config, '[Test] approve check');
+  const b = await throwaway(config, '[Test] stale check');
+  try {
+    await sendProposal({ config, requestKey: a, summary: 'Approve check', estimateH: 12, accountId });
+    const asOlivia = await getClientView({ requestKey: a, accountId });
+    const asSam = await getClientView({ requestKey: a, accountId: sam });
+    out.olivia = { state: asOlivia.state, canChoose: asOlivia.canChoose, titles: asOlivia.options.map((o) => o.title) };
+    out.sam = { state: asSam.state, canChoose: asSam.canChoose };
+    const approved = await approveOption({ requestKey: a, accountId, optionId: 'option-2' });
+    await new Promise((r) => setTimeout(r, 2000));
+    const ap = await jira.app(route`/rest/servicedeskapi/request/${a}/approval`);
+    out.approve = { state: approved.state, chosen: approved.options.find((o) => o.id === approved.chosenOptionId)?.title, jsm: ap.values.map((v) => v.finalDecision) };
+
+    await sendProposal({ config, requestKey: b, summary: 'Stale check', estimateH: 12, accountId });
+    const p = await getCurrentProposal(b);
+    // Simulate a developer starting the Blog after the options were sent.
+    await saveProposal({ ...p, planHash: 'stale', planItems: p.planItems.map((i) => (i.summary === 'Blog' ? { ...i, status: 'To Do', statusCategory: 'indeterminate' } : i)) });
+    const refused = await approveOption({ requestKey: b, accountId, optionId: 'option-2' });
+    const after = await getCurrentProposal(b);
+    const issue = await jira.app(route`/rest/api/3/issue/${b}?fields=${await approversFieldId()}`);
+    const comments = await jira.app(route`/rest/servicedeskapi/request/${b}/comment`);
+    const ap2 = await jira.app(route`/rest/servicedeskapi/request/${b}/approval`);
+    out.stale = {
+      state: refused.state,
+      notice: refused.notice,
+      voidReason: after.voidReason,
+      approversLeft: (issue.fields[await approversFieldId()] || []).length,
+      jsm: ap2.values.map((v) => v.finalDecision),
+      comments: comments.values.map((c) => `${c.public ? 'public' : 'internal'}: ${c.body}`),
+    };
+  } finally {
+    for (const k of [a, b]) await jira.appRaw(route`/rest/api/3/issue/${k}`, { method: 'DELETE', allow: [404] });
+  }
+  return out;
+}
 
 // Send a proposal on a throwaway request, read back the native approval and the comment, then delete the request.
 async function sendCheck(projectKey, accountId) {
@@ -51,6 +102,7 @@ export async function run(req) {
     if (action === 'browse') return reply(200, { browse: await canBrowseProject(q(req, 'accountId'), q(req, 'project')) });
     if (action === 'lock') return reply(200, await lockBaseline(await getConfig(q(req, 'project')), { lockedBy: q(req, 'accountId') }).then((b) => ({ version: b.version, hash: b.hash })));
     if (action === 'sendcheck') return reply(200, await sendCheck(q(req, 'project'), q(req, 'accountId')));
+    if (action === 'clientcheck') return reply(200, await clientCheck(q(req, 'project'), q(req, 'accountId')));
     if (action === 'status') return reply(200, await sampleStatus());
     if (action === 'step') return reply(200, await runSampleStep(q(req, 'step'), { accountId: q(req, 'accountId') }));
     if (action === 'remove') return reply(200, await removeSample());
