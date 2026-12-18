@@ -337,7 +337,7 @@ What the judges told us (Adam Moore, Forge Group PM, build session at 27:30):
 
 **Ship readiness**
 - [x] Remove the developer self-test web trigger (`handshake-selftest`, `src/selftest.js`) and the `HS_SELFTEST_TOKEN` variable (19 Dec)
-- [ ] Deploy the finished app to `production` (the install link installs production; it still has the Phase 1 scaffold)
+- [x] Deploy the finished app to `production` (19 Dec, production version 2.0.0, eligible for Runs on Atlassian)
 - [ ] Distribution: share the install link; install on a second clean site and run the golden journey from JUDGES.md
 - [x] JUDGES.md: requirements, steps, expected numbers, stale demo, MCP, own project, cleanup, known limits (install link placeholder to fill)
 - [ ] One install swap in community thread 103885
@@ -442,7 +442,7 @@ The person receiving starts by reading Plan.md top to bottom and running the gol
 
 ## 16. Current status
 
-Phase 2 done (Handover 2, 19 Dec). **Baton passes to Shawki (Phase 3)** once Ashfaq has done the open Phase 2 items: production deploy, distribution and install link, raw walkthrough, install swap. Start with `HANDOVER.md`, then section 11, Phase 3.
+Phase 2 done (Handover 2, 19 Dec). **Baton passes to Shawki (Phase 3)** once Ashfaq has done the open Phase 2 items: distribution and install link, raw walkthrough, install swap. Start with `HANDOVER.md`, then section 11, Phase 3.
 
 ### App facts
 
@@ -613,7 +613,7 @@ Phase 2 done (Handover 2, 19 Dec). **Baton passes to Shawki (Phase 3)** once Ash
   - Next: ship readiness (remove the self-test, distribution and install link, JUDGES.md, clean-site run, raw walkthrough, Handover 2).
 - **2026-12-19 (Ashfaq), Handover 2 to Shawki.**
   - **Done:** F1 to F11 and F13 (F12 cut). README rewritten; JUDGES.md written; HANDOVER.md rewritten for Phase 3. Self-test web trigger and its secret removed. 44 unit tests and the integration run pass. A final live golden journey on one-atlas-z4z7v passed: send, stale tap refused ("Blog moved to In Progress"), fresh options, approve, deal applied (task added, Blog and Newsletter to Phase 2, annex, ledger USD 360 covered, price USD 3,000), panel history; then reset.
-  - **Open before the baton moves:** production deploy (blocked pending Ashfaq's OK in the session), distribution sharing and install link (developer console), clean-site run from the install link, raw walkthrough recording, install swap in thread 103885.
+  - **Open before the baton moves:** distribution sharing and install link (developer console), clean-site run from the install link, raw walkthrough recording, install swap in thread 103885.
   - **Known issues:** Teamwork Graph preview flakiness (retries, cache, Jira fallback); the one manual portal-group step on real desks; 5 s polling instead of Realtime; the ledger screen not yet clicked through in a browser.
-  - **Deploy state:** `ashfaq` environment v-latest on one-atlas-z4z7v (Jira required, Confluence connected); `development` on one-atlas-l9q7i still the Phase 1 scaffold; `production` still the Phase 1 scaffold.
+  - **Deploy state:** `ashfaq` environment v-latest on one-atlas-z4z7v (Jira required, Confluence connected); `development` on one-atlas-l9q7i still the Phase 1 scaffold; `production` deployed with the finished app on 19 Dec (version 2.0.0, Runs on Atlassian eligible), not installed anywhere yet.
   - **App ID:** `99f8fea9-aee2-4059-a13d-9694d828b2a7`. Install link: not yet (needs distribution sharing).

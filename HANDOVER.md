@@ -35,7 +35,7 @@ forge lint
 ```
 
 Environments:
-- `production`: what the install link installs. See section 5 for its state.
+- `production`: what the install link installs. It has the finished app (deployed 19 Dec); redeploy with `forge deploy -e production` after any change you want judges to get.
 - `development`: yours, installed on one-atlas-l9q7i but still on the Phase 1 scaffold. Deploy and upgrade to get the real app: `forge deploy -e development`, then `forge install --upgrade -e development --site one-atlas-l9q7i.atlassian.net --product jira`, then connect Confluence with `forge install -e development --site one-atlas-l9q7i.atlassian.net --product confluence`.
 - `ashfaq`: Ashfaq's, on one-atlas-z4z7v. The sample is ready there (fresh request NWBCR-15).
 
@@ -62,7 +62,7 @@ Two things that cost us time:
 
 ## 5. Still open from Phase 2 (owner in brackets)
 
-- [ ] **Production deploy** of the finished app (Ashfaq; blocked on 19 Dec waiting for his OK). Until then, production still has the Phase 1 scaffold, and the install link would install that.
+- [x] **Production deploy** of the finished app (19 Dec, version 2.0.0, Runs on Atlassian eligible).
 - [ ] **Distribution**: developer console > Handshake > Distribution > enable sharing, copy the install link into JUDGES.md (Ashfaq or Shawki).
 - [ ] **Clean-site run** of JUDGES.md from the install link (a site with no Handshake on it; Shawki's one-atlas-l9q7i works once its development install is removed, or a new free developer site).
 - [ ] **Raw walkthrough recording** of the golden journey for the video (Ashfaq).
