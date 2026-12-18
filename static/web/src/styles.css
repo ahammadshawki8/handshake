@@ -257,3 +257,21 @@ label.field { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color:
 .option-people-label { font-size: 12px; color: var(--hs-subtle); margin-right: 2px; }
 .option-people-src { font-size: 11px; color: var(--hs-subtlest); margin-left: 4px; }
 .blocked-people { margin: 6px 0 0; color: var(--hs-text); font-size: 13px; }
+.inbox-item.closed .inbox-summary { font-weight: 400; color: var(--hs-subtle); }
+.inbox-toggle { margin-top: 8px; background: none; border: 0; color: var(--ds-link, #0c66e4); font: inherit; font-size: 13px; cursor: pointer; text-align: left; padding: 6px 12px; }
+
+/* Issue panel (F13) */
+.sp { padding: 4px 2px 12px; display: grid; gap: 10px; font-size: 14px; }
+.sp-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sp-ver { font-size: 12px; color: var(--hs-subtlest); }
+.sp-line { margin: 0; color: var(--hs-subtle); }
+.sp-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.sp-facts dt { font-size: 11px; color: var(--hs-subtlest); }
+.sp-facts dd { margin: 0; font-weight: 600; }
+.sp-trade { display: grid; gap: 4px; padding: 10px 12px; border-radius: 6px; background: var(--hs-blocked-bg); color: var(--hs-blocked); }
+.sp-trade.ok { background: var(--hs-agreed-bg); color: var(--hs-agreed); }
+.sp-trade ul { margin: 0; padding-left: 18px; }
+.sp-history { display: grid; gap: 6px; }
+.sp-history ol { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+.sp-history li { display: grid; gap: 2px; }
+.sp-history a { color: var(--ds-link, #0c66e4); font-size: 13px; }

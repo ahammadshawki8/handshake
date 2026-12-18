@@ -1,5 +1,5 @@
 import { jira, confluence, route } from './http';
-import { getSample, saveSample, deleteSample, getConfig, deleteConfig, deleteBaselines } from './store';
+import { getSample, saveSample, deleteSample, getConfig, deleteConfig, deleteBaselines, clearLedger } from './store';
 import { connectProject, createDesk, ensureRequestType, setClientPeople, ensureCustomer, linkContract, freeProjectKey, REQUEST_TYPE_NAME } from './onboarding';
 import { lockBaseline } from './scope';
 import { resolveRequest } from './deals';
@@ -198,11 +198,13 @@ export async function resetSample({ accountId }) {
   const config = await getConfig(s.projectKey);
   const done = [];
 
-  const added = await jira.app(route`/rest/api/3/search/jql`, {
+  // Everything that is not one of the original sample tasks goes: work added by deals and anything made during a demo.
+  const original = new Set(Object.values(s.issues));
+  const all = await jira.app(route`/rest/api/3/search/jql`, {
     method: 'POST',
-    body: { jql: `project = "${s.projectKey}" AND labels = "scope-added"`, fields: ['summary'], maxResults: 100 },
+    body: { jql: `project = "${s.projectKey}"`, fields: ['summary'], maxResults: 100 },
   });
-  for (const i of added.issues || []) {
+  for (const i of (all.issues || []).filter((x) => !original.has(x.key))) {
     await jira.app(route`/rest/api/3/issue/${i.key}`, { method: 'DELETE' });
     done.push(`removed ${i.key} ${i.fields.summary}`);
   }
@@ -250,6 +252,8 @@ export async function resetSample({ accountId }) {
 
   await assignPeople(s, accountId);
   done.push('owners assigned');
+  await clearLedger(s.projectKey);
+  done.push('sample ledger cleared');
 
   await lockBaseline(config, { lockedBy: accountId });
   const fresh = await STEP_RUNNERS.request(s);

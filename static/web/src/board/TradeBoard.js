@@ -19,13 +19,14 @@ export default function TradeBoard({ context }) {
   const [board, setBoard] = useState(null);
   const [error, setError] = useState(null);
   const [active, setActive] = useState(null);
+  const [showClosed, setShowClosed] = useState(false);
 
   const load = useCallback(async () => {
     try {
       const b = await call('board.overview');
       setBoard(b);
       setError(null);
-      setActive((a) => a || b.requests?.find((r) => r.statusCategory !== 'done')?.key || b.requests?.[0]?.key || null);
+      setActive((a) => (a && b.requests?.some((r) => r.key === a) ? a : b.requests?.find((r) => r.statusCategory !== 'done')?.key || b.requests?.[0]?.key || null));
     } catch (e) {
       setError(e.message);
     }
@@ -75,6 +76,17 @@ export default function TradeBoard({ context }) {
   }
 
   const open = board.requests.filter((r) => r.statusCategory !== 'done');
+  const closed = board.requests.filter((r) => r.statusCategory === 'done');
+  const item = (r) => (
+    <button type="button" key={r.key} className={`inbox-item ${active === r.key ? 'on' : ''} ${r.statusCategory === 'done' ? 'closed' : ''}`} onClick={() => setActive(r.key)} aria-current={active === r.key}>
+      <span className="inbox-summary">{r.summary}</span>
+      <span className="inbox-meta">
+        {r.key} · {r.reporter?.displayName || 'Client'} · {ago(r.created)}
+        {r.statusCategory === 'done' ? ` · ${r.status}` : ''}
+      </span>
+      {r.proposal && STATE[r.proposal.status] && <Lozenge appearance={STATE[r.proposal.status].appearance}>{STATE[r.proposal.status].label}</Lozenge>}
+    </button>
+  );
   return (
     <main className="board">
       <header className="board-head">
@@ -91,15 +103,14 @@ export default function TradeBoard({ context }) {
             Client requests <span className="subtlest">{open.length} open</span>
           </div>
           {board.requests.length === 0 && <p className="note">No requests yet. They appear here when the client asks in the portal.</p>}
-          {board.requests.map((r) => (
-            <button type="button" key={r.key} className={`inbox-item ${active === r.key ? 'on' : ''}`} onClick={() => setActive(r.key)} aria-current={active === r.key}>
-              <span className="inbox-summary">{r.summary}</span>
-              <span className="inbox-meta">
-                {r.reporter?.displayName || 'Client'} · {ago(r.created)}
-              </span>
-              {r.proposal && STATE[r.proposal.status] && <Lozenge appearance={STATE[r.proposal.status].appearance}>{STATE[r.proposal.status].label}</Lozenge>}
+          {open.length === 0 && board.requests.length > 0 && <p className="note">No open requests.</p>}
+          {open.map(item)}
+          {closed.length > 0 && (
+            <button type="button" className="inbox-toggle" onClick={() => setShowClosed((v) => !v)} aria-expanded={showClosed}>
+              {showClosed ? 'Hide' : 'Show'} closed ({closed.length})
             </button>
-          ))}
+          )}
+          {showClosed && closed.map(item)}
         </nav>
         <section className="board-main">
           {active ? <RequestView key={active} requestKey={active} projectKey={board.projectKey} onChanged={load} /> : <p className="subtle">Pick a request.</p>}

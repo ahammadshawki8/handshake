@@ -1,6 +1,6 @@
 import { Queue } from '@forge/events';
 import { jira, confluence, route } from './http';
-import { getDeal, saveDeal, getCurrentProposal, saveProposal, appendLedger, configForRequest } from './store';
+import { getDeal, saveDeal, getCurrentProposal, saveProposal, appendLedger, configForRequest, getCurrentBaseline } from './store';
 import { loadPlan } from './trades';
 import { lockBaseline } from './scope';
 import { planHash, LATER_PHASE } from './scope-model';
@@ -198,13 +198,19 @@ export async function applyDeal({ requestKey, approvalId, force = false }) {
       paidUSD: option.price,
       recoveredUSD: option.kind === 'defer' ? 0 : proposal.request.estimateH * config.rate,
       swapped: option.swapped.map((s) => s.key),
+      addedKey: deal.steps.task,
+      requestSummary: proposal.request.summary,
+      proposalNumber: proposal.number,
       approverId: proposal.chosenBy,
+      approverName: (config.approvers || []).find((x) => x.accountId === proposal.chosenBy)?.displayName || null,
       annexUrl: deal.annex?.url || null,
     });
     await save({ steps: { ledger: true } });
   }
   if (!deal.steps.baseline) {
-    const b = await lockBaseline(config, { lockedBy: `deal ${requestKey}` });
+    const previous = await getCurrentBaseline(config.projectKey);
+    const onlyKeys = previous ? [...previous.items.map((i) => i.key), deal.steps.task] : null;
+    const b = await lockBaseline(config, { lockedBy: `deal ${requestKey}`, onlyKeys });
     await save({ steps: { baseline: b.version } });
   }
 

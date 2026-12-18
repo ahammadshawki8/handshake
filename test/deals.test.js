@@ -37,12 +37,13 @@ jest.mock('../src/lib/store', () => {
     getCurrentProposal: () => get('proposal'),
     saveProposal: (p) => set('proposal', p),
     appendLedger: (e) => set(`ledger#${e.dealId}`, e),
+    getCurrentBaseline: async () => ({ items: [{ key: 'NWB-8' }, { key: 'NWB-9' }] }),
   };
 });
 let mockLiveHash = 'h1';
 jest.mock('../src/lib/trades', () => ({ loadPlan: async () => ({ items: [] }) }));
 jest.mock('../src/lib/scope-model', () => ({ ...jest.requireActual('../src/lib/scope-model'), planHash: () => mockLiveHash }));
-jest.mock('../src/lib/scope', () => ({ lockBaseline: async () => ({ version: 3 }) }));
+jest.mock('../src/lib/scope', () => ({ lockBaseline: async (config, opts) => { mockMem.set('lockOpts', opts); return { version: 3 }; } }));
 
 const { applyDeal } = require('../src/lib/deals');
 
@@ -75,6 +76,8 @@ test('applies the swap: task added, two tasks moved with comments, annex, ledger
   expect(mockMem.get('ledger#A1')).toMatchObject({ kind: 'swap', paidUSD: 0, recoveredUSD: 360, swapped: ['NWB-8', 'NWB-9'] });
   expect(mockMem.get('proposal').applied).toBe(true);
   expect(writes().filter((c) => c === 'POST /rest/api/3/issue')).toHaveLength(1);
+  // The new scope is the previous agreed tasks plus the added one, never other work that happens to exist.
+  expect(mockMem.get('lockOpts').onlyKeys).toEqual(['NWB-8', 'NWB-9', 'NWB-14']);
 });
 
 test('idempotent: the same approval twice changes Jira only once', async () => {

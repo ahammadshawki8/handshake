@@ -16,6 +16,7 @@ import { runSampleStep, sampleStatus, removeSample, resetSample } from './lib/sa
 import { jira, route } from './lib/http';
 import { tradesForProject, evaluateForProject, canBrowseProject, loadPlan } from './lib/trades';
 import { affectedBy } from './lib/graph';
+import { scopeStatus } from './lib/panel';
 import { listRequests, getRequest, rememberDraft, sendProposal, proposalStatus, applyAnyway } from './lib/proposals';
 import { getClientView, approveOption, declineOptions } from './lib/client';
 
@@ -194,6 +195,18 @@ resolver.define(
 
 resolver.define('board.applyAnyway', boardOnly(async ({ payload, projectKey }) => applyAnyway(await boardConfig(projectKey), payload.requestKey)));
 resolver.define('board.proposal', boardOnly(async ({ payload, projectKey }) => proposalStatus(await boardConfig(projectKey), payload.requestKey)));
+
+// ---- Issue panel (F13) ----
+resolver.define(
+  'panel.status',
+  safe(async ({ context }) => {
+    if (context?.moduleKey !== 'handshake-scope-panel') throw new Error('This action is only available in the Handshake scope panel.');
+    const issueKey = context.extension?.issue?.key;
+    const projectKey = context.extension?.project?.key || String(issueKey || '').replace(/-\d+$/, '');
+    if (!issueKey || !(await canBrowseProject(context.accountId, projectKey))) throw new Error('You cannot see this work item.');
+    return scopeStatus({ issueKey, projectKey });
+  }),
+);
 
 // ---- Client view in the portal (F5, F6) ----
 // The request key always comes from the Forge context, never from the payload, and the viewer is context.accountId.

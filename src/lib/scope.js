@@ -32,8 +32,12 @@ export async function setOptional(issueKeys, optional, optionalLabel = OPTIONAL_
 }
 
 // F2: lock the approved scope as a new baseline version with its plan hash.
-export async function lockBaseline(config, { actor = 'app', lockedBy = null } = {}) {
-  const items = await readItems(config.projectKey, { actor, optionalLabel: config.optionalLabel });
+// onlyKeys: when a deal re-locks the scope it keeps exactly the agreed tasks (the previous scope plus what the deal
+// added), so unplanned work never becomes agreed just because a deal ran. Setup's Lock (no onlyKeys) takes everything.
+export async function lockBaseline(config, { actor = 'app', lockedBy = null, onlyKeys = null } = {}) {
+  const all = await readItems(config.projectKey, { actor, optionalLabel: config.optionalLabel });
+  const keep = onlyKeys ? new Set(onlyKeys) : null;
+  const items = keep ? all.filter((i) => keep.has(i.key)) : all;
   const summary = scopeSummary(items, config);
   if (summary.count === 0) throw new Error('This project has no work items to lock.');
   if (summary.missingEstimates.length) {

@@ -131,3 +131,15 @@ export async function configForRequest(requestKey) {
   const configs = await listConfigs();
   return configs.find((c) => c.desk?.projectKey === prefix) || null;
 }
+
+// Only for Reset the sample: the sample's ledger starts over with the sample. Real projects never call this.
+export async function clearLedger(projectKey) {
+  let cursor;
+  do {
+    let q = kvs.query().where('key', WhereConditions.beginsWith(`ledger#${projectKey}#`)).limit(50);
+    if (cursor) q = q.cursor(cursor);
+    const page = await q.getMany();
+    await Promise.all(page.results.map((r) => kvs.delete(r.key)));
+    cursor = page.nextCursor;
+  } while (cursor);
+}

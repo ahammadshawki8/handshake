@@ -328,8 +328,8 @@ What the judges told us (Adam Moore, Forge Group PM, build session at 27:30):
 
 **P1: bonus prizes**
 - [x] F8 Scope Broker Rovo agent + 4 actions (prompt in a resource file). Verified in Rovo chat on 19 Dec: clause 4.2 quoted, estimate asked for, options sent for NWBCR-7.
-- [ ] F9 Teamwork Graph curated query (dependencies + owners) shown on option cards. Built and verified through the self-test; waiting for a browser check.
-- [ ] F13 issue panel
+- [x] F9 Teamwork Graph curated query (dependencies + owners) shown on option cards (Ashfaq confirmed, 19 Dec)
+- [x] F13 issue panel: state, trade check, change agreement history; flags unplanned work (verified live, 19 Dec)
 
 **P2: nice to have**
 - [ ] F10 rovo:mcp exposing the same actions (+ `app.rovo` metadata)
@@ -590,3 +590,10 @@ Phase 1 done. **Baton is with Ashfaq (Phase 2).** Start at section 11, Phase 2, 
   - Not done: feeding graph edges into the solver. The graph's BLOCKS edges are the same Jira links the solver already reads, so it would add nothing but flakiness; the graph's value here is people and cross-project reach.
   - Verified through the self-test: three runs, Payment form blocks Online checkout (Max Taylor), Online checkout blocks Launch and QA (Ashfaq), Blog and Newsletter block nothing, almost all answers from the graph. Fresh request: NWBCR-8.
   - Next: Ashfaq checks the cards in the browser; then F13 issue panel.
+- **2026-12-19 (Ashfaq), F13 issue panel and two fixes it exposed.**
+  - Trade Board inbox: each request shows its key; closed requests fold under "Show closed" (Ashfaq could not find NWBCR-8 among five identical summaries).
+  - `src/lib/panel.js` + `static/web/src/panel/ScopePanel.js`, resolver `panel.status` (scope panel only, project browse check). States: in the agreed scope; added by agreement; agreed for phase 2; moved to phase 2; phase 2; **not in the agreed scope** (created after the lock without an agreement, so the client is not paying for it). Shows estimate, phase, optional or required, the trade check with reasons, and every change agreement that touched the task (date, request, what was agreed, approver, annex link). Ledger entries now record the added task, request summary, proposal number and approver name.
+  - Fix: a deal's re-lock used to take every task in the project, so unplanned work silently became agreed. Now it keeps the previous agreed tasks plus the one the deal added (`lockBaseline` `onlyKeys`); Setup's Lock still takes everything, as an admin decision. Jest checks it.
+  - Fix: Reset the sample removes every task that is not one of the 13 originals (Ashfaq cannot delete issues in the app-created project) and clears the sample's ledger, so the panel history starts over.
+  - Verified live: Payment form "cannot be traded: Online checkout depends on Payment form"; after a deal on NWBCR-11, Blog "moved to phase 2" and the added task "added by agreement", both with the agreement, approver and annex; a task created outside any agreement stayed "not in the agreed scope" through the deal; reset cleaned everything. Fresh request: NWBCR-12.
+  - Next: P2 (F10 MCP, F11 ledger page), then ship readiness.

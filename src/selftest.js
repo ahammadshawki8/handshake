@@ -14,6 +14,7 @@ import { enqueueDeal } from './lib/deals';
 import * as actions from './actions';
 import api from '@forge/api';
 import { affectedBy } from './lib/graph';
+import { scopeStatus } from './lib/panel';
 import { loadPlan } from './lib/trades';
 import { jira, route } from './lib/http';
 
@@ -144,6 +145,7 @@ export async function run(req) {
       const { items } = await loadPlan(q(req, 'project'));
       return reply(200, await affectedBy({ items, keys: (q(req, 'keys') || '').split(','), accountId: q(req, 'accountId'), cloudId: q(req, 'cloud') }));
     }
+    if (action === 'panel') return reply(200, await scopeStatus({ issueKey: q(req, 'issue'), projectKey: q(req, 'project') }));
     if (action === 'status') return reply(200, await sampleStatus());
     if (action === 'step') return reply(200, await runSampleStep(q(req, 'step'), { accountId: q(req, 'accountId') }));
     if (action === 'remove') return reply(200, await removeSample());

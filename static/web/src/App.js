@@ -4,10 +4,10 @@ import Spinner from '@atlaskit/spinner';
 import Setup from './setup/Setup';
 import TradeBoard from './board/TradeBoard';
 import ClientView from './client/ClientView';
+import ScopePanel from './panel/ScopePanel';
 
 // One Custom UI app serves every Handshake surface. Route on the module key.
 const COMING = {
-  'handshake-scope-panel': 'Scope status arrives with F13.',
 };
 
 export default function App() {
@@ -27,6 +27,7 @@ export default function App() {
   if (ctx.moduleKey === 'handshake-admin') return <Setup context={ctx} />;
   if (ctx.moduleKey === 'handshake-trade-board') return <TradeBoard context={ctx} />;
   if (ctx.moduleKey === 'handshake-client-view') return <ClientView />;
+  if (ctx.moduleKey === 'handshake-scope-panel') return <ScopePanel />;
   return (
     <main className="page">
       <p className="subtle">{COMING[ctx.moduleKey] || 'Handshake'}</p>
