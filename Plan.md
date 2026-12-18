@@ -129,7 +129,7 @@ What the judges told us (Adam Moore, Forge Group PM, build session at 27:30):
 | F2 | **Scope baseline**: snapshot of the approved scope (task keys, estimates, status, optional/required, dependencies, rate, budget); versioned, with a plan hash | F1 | P0 |
 | F3 | **Trade solver** (deterministic, section 9) returning pay / swap / defer / mix options, with reasons for blocked swaps | F2 | P0 |
 | F4 | **Trade Board** (Jira project page): the request, a budget meter, option cards, an explanation when a swap is invalid, a "Send to client" button | F3 | P0 |
-| F5 | **Client view in the portal**: a request-detail panel showing client-safe options and the price difference; the client picks one; native JSM approval records the decision; QR code on the Trade Board for the phone | F4 | P0 |
+| F5 | **Client view in the portal**: a request-detail panel showing client-safe options and the price difference; the client approver picks one and approves with one tap, recorded as a native JSM approval; the requester and the approver are different client people (JSM never lets a reporter approve their own request); QR code on the Trade Board for the phone | F4 | P0 |
 | F6 | **Stale-proof approval**: the proposal stores the plan hash; on approval the hash is recomputed; on mismatch the proposal is voided, the client is told, and a new proposal is offered | F2, F5 | P0 |
 | F7 | **Apply the deal**: new task created and estimated; swapped tasks moved to a `Phase 2` version with a comment; links updated; Confluence annex page "Change Agreement CR-n" written; ledger updated; idempotent by approval key | F5, F6 | P0 |
 | F8 | **Scope Broker Rovo agent**: interprets the free-text request, quotes the matching contract clause, explains options. Actions: `get_scope_baseline`, `find_trades`, `explain_trade`, `create_change_request` | F3 | P1 |
@@ -144,7 +144,7 @@ What the judges told us (Adam Moore, Forge Group PM, build session at 27:30):
 ## 7. Core user journey (the golden journey; the video follows this)
 
 1. **Mira** (agency PM) runs a fixed-price USD 3,000 website for client **Northwind Bakery**.
-2. The client raises a portal request: "Can we add multilingual support?"
+2. **Sam**, Northwind's marketing lead, raises a portal request: "Can we add multilingual support?" **Olivia**, the Northwind owner who holds the budget, is the client approver.
 3. In Jira, Mira opens the **Trade Board**:
    - The Scope Broker agent turns the request into a scope item and quotes contract clause 4.2.
    - Mira confirms an estimate of 12 h.
@@ -155,7 +155,7 @@ What the judges told us (Adam Moore, Forge Group PM, build session at 27:30):
    - Swap the blog and pay USD 120.
 5. Mira tries to swap the payment form. Handshake blocks it and explains that checkout depends on it.
 6. Mira sends the options to the client. A QR code appears.
-7. The client scans it on their phone, sees the options in plain words, and approves "Swap blog + newsletter".
+7. Olivia scans it on her phone, sees the options in plain words, and approves "Swap blog + newsletter".
 8. On Mira's laptop, the Jira plan updates live:
    - the multilingual task is added;
    - the blog and the newsletter move to Phase 2;
@@ -244,6 +244,10 @@ What the judges told us (Adam Moore, Forge Group PM, build session at 27:30):
 - Teamwork Graph needs an org-admin install, and missing scopes fail silently. Use curated queries; persisted queries had a 502 bug in Nov.
 - Workaround for rovo:mcp with Jira + Confluence installs: community thread 103670.
 - From 5 Jan 2027, `app.rovo` metadata is required for mcp and skill. Add it now.
+- JSM approvals (spiked on 18 Dec on one-atlas-z4z7v):
+  - Approval settings on workflow statuses are hidden from the REST API, so code cannot build an approval step. Use the stock "Service Request Fulfilment with Approvals" workflow that the IT service management template (`com.atlassian.servicedesk:itil-v2-service-desk-project`) creates; it is mapped to the "Service request with approvals" issue type.
+  - That workflow starts in "Waiting for approval". The approver list comes live from the Approvers field (`customfield_10003` on our site; look it up by name, the id differs per site). Setting the field later updates the open approval, so Send to client = set Approvers to the client approver.
+  - JSM excludes the reporter from approvers, even when the field names them. Hence two client roles: requester and approver.
 - Forge LLMs are not needed. Use Rovo for language and keep the app "Runs on Atlassian" (no egress) if possible.
 
 ---
@@ -375,7 +379,7 @@ The person receiving starts by reading Plan.md top to bottom and running the gol
 - an empty candidate set (only Pay and Defer are offered)
 - the client rejects every option
 - a double approval event
-- the client opens the portal link as a different customer
+- the client opens the portal link as a different customer (for example the requester, who can see but not choose)
 - the app is uninstalled and reinstalled
 
 **Video outline (under 4:45)**
@@ -504,5 +508,5 @@ Phase 1 done. **Baton is with Ashfaq (Phase 2).** Start at section 11, Phase 2, 
     - The PM types the estimate; Scope Broker never suggests hours.
     - The Trade Board updates live through Forge Realtime, with a 3 second poll as fallback.
     - The Trade Board opens Scope Broker with `rovo.open` and the request prefilled.
-  - Biggest open risk: creating the JSM request type with an approval step from code (F1). Spike it first.
+  - Spike on JSM approvals done (findings in section 9, Known platform notes). Decision: two client roles, Sam the requester and Olivia the approver. Setup lets a judge make their own account the approver.
   - Next: F1.
