@@ -296,7 +296,7 @@ What the judges told us (Adam Moore, Forge Group PM, build session at 27:30):
 - [x] Create private repo, invite ashfaqstu
 - [x] Write Plan.md
 - [ ] Ashfaq accepts the repo invite
-- [ ] Ashfaq added as Admin contributor on the Forge app (blocked: ashfaqulhasan9@gmail.com needs an Atlassian account first)
+- [x] Ashfaq (Mohammad Ashfaqul Hasan) added as Admin contributor on the Forge app (18 Dec)
 - [x] `forge create` the app scaffold (Custom UI + React), manifest with stubbed modules, first deploy
 - [x] Dev site ready: https://one-atlas-l9q7i.atlassian.net (Codegeist demo site, expires 2027-03-18)
 - [x] README stub, MIT licence, .gitignore

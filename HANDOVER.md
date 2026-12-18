@@ -11,7 +11,7 @@ Everything about the product is in `Plan.md`. This file only covers getting set 
 ## 1. Access (do first)
 
 - [ ] Accept the GitHub invite to `ahammadshawki8/handshake`.
-- [ ] Create your Atlassian account at https://id.atlassian.com/signup with **ashfaqulhasan9@gmail.com**, then tell Shawki. He adds you as **Admin** on the Forge app so you can deploy, install and read logs on your own.
+- [x] Atlassian account created and added as **Admin** on the Forge app (done 18 Dec). You can deploy, install and read logs on your own.
 - [ ] Create a Forge API token: https://id.atlassian.com/manage-profile/security/api-tokens
 
 ## 2. Machine setup
