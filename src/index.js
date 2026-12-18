@@ -13,6 +13,7 @@ import {
   linkContract,
 } from './lib/onboarding';
 import { runSampleStep, sampleStatus, removeSample } from './lib/sample';
+import { jira, route } from './lib/http';
 
 const resolver = new Resolver();
 
@@ -30,11 +31,19 @@ const safe = (fn) => async (req) => {
   }
 };
 
-// Setup changes Jira, JSM and Confluence, so it only answers the admin page.
-// Every resolver shares one function, so without this a portal customer could call it.
+// Setup acts as the app (no consent prompt for admins or judges), so it checks the caller itself:
+// only the admin page may call it, and only for someone Jira says is a Jira administrator.
+// Every resolver shares one function, so without this a portal customer could call setup.
+export async function isJiraAdmin(accountId) {
+  if (!accountId) return false;
+  const res = await jira.app(route`/rest/api/3/permissions/check`, { method: 'POST', body: { accountId, globalPermissions: ['ADMINISTER'] } });
+  return (res.globalPermissions || []).includes('ADMINISTER');
+}
+
 const adminOnly = (fn) =>
   safe(async (req) => {
     if (req.context?.moduleKey !== ADMIN) throw new Error('This action is only available on the Handshake setup page.');
+    if (!(await isJiraAdmin(req.context?.accountId))) throw new Error('Only Jira administrators can change Handshake setup.');
     return fn(req);
   });
 

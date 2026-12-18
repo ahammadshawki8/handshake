@@ -25,7 +25,7 @@ const adf = (text) => ({ type: 'doc', version: 1, content: [{ type: 'paragraph',
 const STEP_RUNNERS = {
   async project(s, { accountId }) {
     const key = await freeProjectKey(SAMPLE.projectKeyStem);
-    const p = await jira.user(route`/rest/api/3/project`, {
+    const p = await jira.app(route`/rest/api/3/project`, {
       method: 'POST',
       body: { key, name: SAMPLE.projectName, projectTypeKey: 'software', projectTemplateKey: SCRUM_TEMPLATE, leadAccountId: accountId, assigneeType: 'UNASSIGNED' },
     });
@@ -35,15 +35,15 @@ const STEP_RUNNERS = {
   async tasks(s) {
     const versions = {};
     for (const name of ['Phase 1', 'Phase 2']) {
-      const v = await jira.user(route`/rest/api/3/version`, {
+      const v = await jira.app(route`/rest/api/3/version`, {
         method: 'POST',
         body: { name, projectId: Number(s.projectId), description: name === 'Phase 1' ? 'Agreed fixed-price scope' : 'Later work, priced separately' },
       });
       versions[name] = v.id;
     }
-    const meta = await jira.user(route`/rest/api/3/issue/createmeta/${s.projectKey}/issuetypes`);
+    const meta = await jira.app(route`/rest/api/3/issue/createmeta/${s.projectKey}/issuetypes`);
     const taskType = (meta.issueTypes || meta.values || []).find((t) => t.name === 'Task');
-    const res = await jira.user(route`/rest/api/3/issue/bulk`, {
+    const res = await jira.app(route`/rest/api/3/issue/bulk`, {
       method: 'POST',
       body: {
         issueUpdates: TASKS.map((t) => ({
@@ -70,45 +70,42 @@ const STEP_RUNNERS = {
   async links(s) {
     for (const [blocker, blocked] of LINKS) {
       // Verified on the dev site after the first run: see the dependency check in the progress log.
-      await jira.user(route`/rest/api/3/issueLink`, {
+      await jira.app(route`/rest/api/3/issueLink`, {
         method: 'POST',
         body: { type: { name: 'Blocks' }, inwardIssue: { key: s.issues[blocker] }, outwardIssue: { key: s.issues[blocked] } },
       });
     }
     for (const t of TASKS.filter((x) => x.status)) {
       const key = s.issues[t.id];
-      const { transitions } = await jira.user(route`/rest/api/3/issue/${key}/transitions`);
+      const { transitions } = await jira.app(route`/rest/api/3/issue/${key}/transitions`);
       const target = transitions.find((tr) => tr.to?.statusCategory?.key === t.status);
-      if (target) await jira.user(route`/rest/api/3/issue/${key}/transitions`, { method: 'POST', body: { transition: { id: target.id } } });
+      if (target) await jira.app(route`/rest/api/3/issue/${key}/transitions`, { method: 'POST', body: { transition: { id: target.id } } });
     }
     return {};
   },
 
   async contract(s) {
-    const probe = await confluence.userRaw(route`/wiki/rest/api/space?limit=1`, { allow: [401, 403, 404] });
+    const probe = await confluence.appRaw(route`/wiki/api/v2/spaces?limit=1`, { allow: [401, 403, 404] });
     if (probe.status >= 400) return { contractSkipped: 'Confluence is not available on this site, so the contract step was skipped.' };
-    let spaceKey = s.spaceKey;
-    if (!spaceKey) {
+    let { spaceKey, spaceId } = s;
+    if (!spaceId) {
       for (let i = 1; i < 20 && !spaceKey; i += 1) {
         const candidate = i === 1 ? SAMPLE.spaceKeyStem : `${SAMPLE.spaceKeyStem}${i}`;
-        const { status } = await confluence.userRaw(route`/wiki/rest/api/space/${candidate}`, { allow: [404] });
-        if (status === 404) spaceKey = candidate;
+        const found = await confluence.app(route`/wiki/api/v2/spaces?keys=${candidate}`);
+        if (!(found.results || []).length) spaceKey = candidate;
       }
-      await confluence.user(route`/wiki/rest/api/space`, {
+      const space = await confluence.app(route`/wiki/api/v2/spaces`, {
         method: 'POST',
-        body: { key: spaceKey, name: SAMPLE.spaceName, description: { plain: { value: 'Sample contract space created by Handshake.', representation: 'plain' } } },
+        body: { name: SAMPLE.spaceName, key: spaceKey, description: { value: 'Sample contract space created by Handshake.', representation: 'plain' }, createPrivateSpace: false },
       });
+      spaceId = String(space.id);
+      spaceKey = space.key || spaceKey;
     }
-    const page = await confluence.user(route`/wiki/rest/api/content`, {
+    const page = await confluence.app(route`/wiki/api/v2/pages`, {
       method: 'POST',
-      body: {
-        type: 'page',
-        title: 'Northwind Bakery website: statement of work',
-        space: { key: spaceKey },
-        body: { storage: { value: contractBody(), representation: 'storage' } },
-      },
+      body: { spaceId, status: 'current', title: 'Northwind Bakery website: statement of work', body: { representation: 'storage', value: contractBody() } },
     });
-    return { spaceKey, pageId: String(page.id) };
+    return { spaceKey, spaceId, pageId: String(page.id) };
   },
 
   async connect(s) {
@@ -145,7 +142,7 @@ const STEP_RUNNERS = {
   async request(s) {
     const config = await getConfig(s.projectKey);
     const requester = s.requesterId || (await ensureCustomer({ deskId: config.desk.id, email: SAMPLE.requester.email, displayName: SAMPLE.requester.name })).accountId;
-    const r = await jira.user(route`/rest/servicedeskapi/request`, {
+    const r = await jira.app(route`/rest/servicedeskapi/request`, {
       method: 'POST',
       body: {
         serviceDeskId: config.desk.id,
@@ -155,7 +152,7 @@ const STEP_RUNNERS = {
       },
     });
     // A request type made through the API only has a summary on its form, so the detail goes on the work item.
-    await jira.user(route`/rest/api/3/issue/${r.issueKey}`, { method: 'PUT', body: { fields: { description: adf(SAMPLE.request.description) } } });
+    await jira.app(route`/rest/api/3/issue/${r.issueKey}`, { method: 'PUT', body: { fields: { description: adf(SAMPLE.request.description) } } });
     return { requestKey: r.issueKey };
   },
 };
@@ -183,12 +180,13 @@ export async function removeSample() {
   if (!s) return { removed: [] };
   const removed = [];
   for (const key of [s.deskKey, s.projectKey].filter(Boolean)) {
-    const { status } = await jira.userRaw(route`/rest/api/3/project/${key}`, { method: 'DELETE', allow: [404] });
+    const { status } = await jira.appRaw(route`/rest/api/3/project/${key}`, { method: 'DELETE', allow: [404] });
     if (status !== 404) removed.push(`Jira project ${key}`);
   }
-  if (s.spaceKey) {
-    const { status } = await confluence.userRaw(route`/wiki/rest/api/space/${s.spaceKey}`, { method: 'DELETE', allow: [404, 401, 403] });
-    if (status < 300) removed.push(`Confluence space ${s.spaceKey}`);
+  if (s.spaceId) {
+    // v1 lookups are gone, but the v1 delete still works (v2 delete answers 400 on our test site).
+    const { status } = await confluence.appRaw(route`/wiki/rest/api/space/${s.spaceKey}`, { method: 'DELETE', allow: [400, 401, 403, 404, 405, 410] });
+    removed.push(status < 300 ? `Confluence space ${s.spaceKey}` : `Confluence space ${s.spaceKey} (delete it by hand: Confluence refused, ${status})`);
   }
   if (s.projectKey) {
     await deleteBaselines(s.projectKey);

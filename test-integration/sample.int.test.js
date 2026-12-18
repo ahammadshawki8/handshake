@@ -39,7 +39,7 @@ afterAll(async () => {
     const r = await api.asUser().requestJira(`/rest/api/3/project/${key}?enableUndo=false`, { method: 'DELETE' });
     console.log('cleanup project', key, r.status);
   }
-  if (st?.spaceKey) {
+  if (st?.spaceId) {
     const r = await api.asUser().requestConfluence(`/wiki/rest/api/space/${st.spaceKey}`, { method: 'DELETE' });
     console.log('cleanup space', st.spaceKey, r.status);
   }

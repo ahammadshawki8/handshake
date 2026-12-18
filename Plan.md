@@ -327,6 +327,7 @@ What the judges told us (Adam Moore, Forge Group PM, build session at 27:30):
 - [ ] F11 deal ledger page
 
 **Ship readiness**
+- [ ] Remove the developer self-test web trigger (`handshake-selftest`, `src/selftest.js`) and the `HS_SELFTEST_TOKEN` variable
 - [ ] Distribution: share the install link; install on a second clean site and run the golden journey from JUDGES.md
 - [ ] JUDGES.md: requirements (site with JSM + Confluence + Rovo, org admin), steps, expected numbers, cleanup
 - [ ] One install swap in community thread 103885
@@ -479,6 +480,10 @@ Phase 1 done. **Baton is with Ashfaq (Phase 2).** Start at section 11, Phase 2, 
 - **Tests:**
   - `npm test`: unit tests (solver, hash, sample data).
   - `npm run test:integration`: runs the real sample setup against the dev site through shims for `@forge/api` (API token from forge.env) and `@forge/kvs` (in memory), checks the result, then deletes it permanently. Uses HST* keys so it never touches the real sample. In Git Bash set `MSYS_NO_PATHCONV=1`.
+- **Acting as the app, not the user:** setup calls Atlassian APIs `asApp`. With `asUser` the admin page looped on "User consent was required again after consenting" (the token service returned 401 after consent). Acting as the app also means admins and judges never see a consent prompt. Every setup resolver first checks `moduleKey` is the admin page and that the caller has the Jira ADMINISTER permission.
+- **Self-test web trigger (dev only):** `curl "<url>?token=<HS_SELFTEST_TOKEN>&action=step&step=<id>&accountId=<id>"` runs a sample step as the app; also `action=status|projects|search|admin|remove`. The URL and token sit in the gitignored `selftest.url` and `selftest.env`. Remove before distribution.
+- **Confluence:** v1 space GET is removed (410). Use v2 for spaces and pages (granular scopes `read/write:space:confluence`, `read/write:page:confluence`); the v1 space DELETE still works and is what Remove uses.
+- **JSM request type scopes:** creating and deleting request types needs `write:requesttype:jira-service-management` (there is no delete scope).
 - **JSM facts learned in F1:** request types made through the API cannot be put in a portal group (no public API) and only have a Summary field; the "Emailed request" type cannot be deleted. Setup tells the admin about the one manual step.
 - **Confluence and JSM:** not installed yet. Add the product context and scopes when building F1 and F7, then run `forge install --upgrade`.
 
@@ -522,3 +527,8 @@ Phase 1 done. **Baton is with Ashfaq (Phase 2).** Start at section 11, Phase 2, 
   - New scopes deployed (major version 3); app installed in Confluence too.
   - Not yet verified: the admin screens in a browser (the Chrome extension was not connected).
   - Next: click through Setup in the browser (sample and own project), then F3 solver.
+- **2026-12-19 (Ashfaq), setup acts as the app.**
+  - Admin page hit a consent loop with `asUser`. Setup now acts as the app, guarded by the admin-page and Jira-admin checks (admin true, portal customer false, verified).
+  - Confluence moved to API v2; request type scopes added.
+  - Sample created on one-atlas-z4z7v as the app through the self-test trigger: NWB (13 tasks), NWBCR desk with only "Ask for a change", NWBCR-1 from Sam waiting for approval, contract page in the [Sample] Northwind Bakery space. Unit and integration tests pass.
+  - Next: Ashfaq checks the Setup screens in the browser, then F3 solver.

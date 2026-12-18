@@ -37,7 +37,7 @@ async function call(actor, product, path, { method = 'GET', body, headers = {}, 
     }
   }
   if (!res.ok && !allow.includes(res.status)) {
-    throw new ApiError(res.status, data, `${method} ${path}`);
+    throw new ApiError(res.status, data, `${method} ${path?.value || path}`);
   }
   return { status: res.status, data };
 }

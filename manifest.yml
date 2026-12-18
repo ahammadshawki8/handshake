@@ -146,7 +146,14 @@ modules:
         - explain-trade
         - create-change-request
 
+  # Developer self-test, token-guarded. Remove before distribution (Plan.md section 16).
+  webtrigger:
+    - key: handshake-selftest
+      function: selftest
+
   function:
+    - key: selftest
+      handler: selftest.run
     - key: resolver
       handler: index.handler
     - key: on-issue-event
@@ -180,12 +187,20 @@ permissions:
     - read:servicedesk-request
     - write:servicedesk-request
     - manage:servicedesk-customer
+    # The "Ask for a change" request type: create it, and remove the template's IT types
+    - read:requesttype:jira-service-management
+    - write:requesttype:jira-service-management
     # Contract page and the change agreement annex
     - read:confluence-content.all
     - read:confluence-space.summary
     - write:confluence-content
     - write:confluence-space
     - search:confluence
+    # Confluence REST v2 (the v1 space endpoints are removed)
+    - read:space:confluence
+    - write:space:confluence
+    - read:page:confluence
+    - write:page:confluence
     - storage:app
 
 app:

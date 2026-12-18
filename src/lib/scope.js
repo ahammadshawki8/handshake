@@ -5,7 +5,7 @@ import { getCurrentBaseline, saveBaseline, updateConfig } from './store';
 const FIELDS = ['summary', 'status', 'timeoriginalestimate', 'labels', 'priority', 'issuelinks', 'assignee', 'issuetype'];
 
 // Every plan item in a project, read live from Jira.
-export async function readItems(projectKey, { actor = 'user', optionalLabel = OPTIONAL_LABEL } = {}) {
+export async function readItems(projectKey, { actor = 'app', optionalLabel = OPTIONAL_LABEL } = {}) {
   const items = [];
   let nextPageToken;
   do {
@@ -23,7 +23,7 @@ export async function readItems(projectKey, { actor = 'user', optionalLabel = OP
 export async function setOptional(issueKeys, optional, optionalLabel = OPTIONAL_LABEL) {
   await Promise.all(
     issueKeys.map((key) =>
-      jira.user(route`/rest/api/3/issue/${key}`, {
+      jira.app(route`/rest/api/3/issue/${key}`, {
         method: 'PUT',
         body: { update: { labels: [optional ? { add: optionalLabel } : { remove: optionalLabel }] } },
       }),
@@ -32,7 +32,7 @@ export async function setOptional(issueKeys, optional, optionalLabel = OPTIONAL_
 }
 
 // F2: lock the approved scope as a new baseline version with its plan hash.
-export async function lockBaseline(config, { actor = 'user', lockedBy = null } = {}) {
+export async function lockBaseline(config, { actor = 'app', lockedBy = null } = {}) {
   const items = await readItems(config.projectKey, { actor, optionalLabel: config.optionalLabel });
   const summary = scopeSummary(items, config);
   if (summary.count === 0) throw new Error('This project has no work items to lock.');

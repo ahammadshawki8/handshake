@@ -17,14 +17,14 @@ export async function siteUrl() {
 
 // Projects an agency could connect: software and business projects only.
 export async function listProjects() {
-  const page = await jira.user(route`/rest/api/3/project/search?typeKey=software,business&maxResults=100&orderBy=name`);
+  const page = await jira.app(route`/rest/api/3/project/search?typeKey=software,business&maxResults=100&orderBy=name`);
   return (page.values || []).map((p) => ({ key: p.key, id: p.id, name: p.name, type: p.projectTypeKey, avatar: p.avatarUrls?.['24x24'] }));
 }
 
 // Step "connect": the deal terms for one project.
 export async function connectProject({ projectKey, price, rate, sample = false }) {
   if (!(price > 0) || !(rate > 0)) throw new Error('Fixed price and hourly rate must both be above zero.');
-  const p = await jira.user(route`/rest/api/3/project/${projectKey}`);
+  const p = await jira.app(route`/rest/api/3/project/${projectKey}`);
   const existing = await getConfig(projectKey);
   return updateConfig(
     projectKey,
@@ -45,7 +45,7 @@ export async function connectProject({ projectKey, price, rate, sample = false }
 // ---- Client requests desk ----
 
 async function projectExists(key) {
-  const { status } = await jira.userRaw(route`/rest/api/3/project/${key}`, { allow: [404] });
+  const { status } = await jira.appRaw(route`/rest/api/3/project/${key}`, { allow: [404] });
   return status !== 404;
 }
 
@@ -61,7 +61,7 @@ export async function freeProjectKey(stem) {
 
 async function serviceDeskFor(projectKey) {
   for (let attempt = 0; attempt < 6; attempt += 1) {
-    const { status, data } = await jira.userRaw(route`/rest/servicedeskapi/servicedesk/projectKey:${projectKey}`, { allow: [404] });
+    const { status, data } = await jira.appRaw(route`/rest/servicedeskapi/servicedesk/projectKey:${projectKey}`, { allow: [404] });
     if (status !== 404) return data;
     await sleep(1000);
   }
@@ -70,11 +70,11 @@ async function serviceDeskFor(projectKey) {
 
 // Desks the agency already has, with whether they can carry a native approval.
 export async function listDesks() {
-  const page = await jira.user(route`/rest/servicedeskapi/servicedesk?limit=100`);
+  const page = await jira.app(route`/rest/servicedeskapi/servicedesk?limit=100`);
   const desks = page.values || [];
   return Promise.all(
     desks.map(async (d) => {
-      const p = await jira.user(route`/rest/api/3/project/${d.projectKey}`);
+      const p = await jira.app(route`/rest/api/3/project/${d.projectKey}`);
       const approvalType = (p.issueTypes || []).find((t) => APPROVAL_ISSUE_TYPE.test(t.name));
       return { id: d.id, projectKey: d.projectKey, projectId: d.projectId, name: d.projectName, supportsApproval: Boolean(approvalType) };
     }),
@@ -89,7 +89,7 @@ export async function createDesk({ projectKey, leadAccountId, name, keyStem }) {
   if (config.desk?.projectKey && (await projectExists(config.desk.projectKey))) return config;
 
   const deskKey = await freeProjectKey(keyStem || `${projectKey}CR`);
-  const created = await jira.user(route`/rest/api/3/project`, {
+  const created = await jira.app(route`/rest/api/3/project`, {
     method: 'POST',
     body: {
       key: deskKey,
@@ -122,14 +122,14 @@ export async function ensureRequestType({ projectKey }) {
   if (!config?.desk) throw new Error('Set up the client requests desk first.');
   const { desk } = config;
 
-  const p = await jira.user(route`/rest/api/3/project/${desk.projectKey}`);
+  const p = await jira.app(route`/rest/api/3/project/${desk.projectKey}`);
   const approvalType = (p.issueTypes || []).find((t) => APPROVAL_ISSUE_TYPE.test(t.name));
   if (!approvalType) throw new Error(`Desk ${desk.projectKey} has no "Service request with approvals" work type.`);
 
-  const types = (await jira.user(route`/rest/servicedeskapi/servicedesk/${desk.id}/requesttype?limit=100`, { headers: EXPERIMENTAL })).values || [];
+  const types = (await jira.app(route`/rest/servicedeskapi/servicedesk/${desk.id}/requesttype?limit=100`, { headers: EXPERIMENTAL })).values || [];
   let ours = types.find((t) => t.name === REQUEST_TYPE_NAME);
   if (!ours) {
-    ours = await jira.user(route`/rest/servicedeskapi/servicedesk/${desk.id}/requesttype`, {
+    ours = await jira.app(route`/rest/servicedeskapi/servicedesk/${desk.id}/requesttype`, {
       method: 'POST',
       headers: EXPERIMENTAL,
       body: {
@@ -145,7 +145,7 @@ export async function ensureRequestType({ projectKey }) {
     const others = types.filter((t) => t.id !== ours.id && t.name !== REQUEST_TYPE_NAME);
     await Promise.all(
       others.map((t) =>
-        jira.userRaw(route`/rest/servicedeskapi/servicedesk/${desk.id}/requesttype/${t.id}`, { method: 'DELETE', headers: EXPERIMENTAL, allow: [400, 404, 409] }),
+        jira.appRaw(route`/rest/servicedeskapi/servicedesk/${desk.id}/requesttype/${t.id}`, { method: 'DELETE', headers: EXPERIMENTAL, allow: [400, 404, 409] }),
       ),
     );
   }
@@ -173,7 +173,7 @@ export async function ensureCustomer({ deskId, email, displayName }) {
   const clean = String(email || '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) throw new Error(`"${email}" is not a valid email address.`);
   let accountId;
-  const created = await jira.userRaw(route`/rest/servicedeskapi/customer`, {
+  const created = await jira.appRaw(route`/rest/servicedeskapi/customer`, {
     method: 'POST',
     body: { email: clean, displayName: displayName || clean },
     allow: [400, 409],
@@ -181,16 +181,16 @@ export async function ensureCustomer({ deskId, email, displayName }) {
   if (created.status < 300) {
     accountId = created.data.accountId;
   } else {
-    const found = await jira.user(route`/rest/api/3/user/search?query=${clean}`);
+    const found = await jira.app(route`/rest/api/3/user/search?query=${clean}`);
     accountId = (found || []).find((u) => (u.emailAddress || '').toLowerCase() === clean)?.accountId || found?.[0]?.accountId;
     if (!accountId) throw new ApiError(created.status, created.data, `Find customer ${clean}`);
   }
-  await jira.user(route`/rest/servicedeskapi/servicedesk/${deskId}/customer`, { method: 'POST', body: { accountIds: [accountId] } });
+  await jira.app(route`/rest/servicedeskapi/servicedesk/${deskId}/customer`, { method: 'POST', body: { accountIds: [accountId] } });
   return { accountId, displayName: displayName || clean, email: clean };
 }
 
 async function describeUser(accountId) {
-  const u = await jira.user(route`/rest/api/3/user?accountId=${accountId}`);
+  const u = await jira.app(route`/rest/api/3/user?accountId=${accountId}`);
   return { accountId, displayName: u.displayName, email: u.emailAddress || null, avatar: u.avatarUrls?.['24x24'] };
 }
 
@@ -219,13 +219,13 @@ export async function setClientPeople({ projectKey, approver, requesters = [], c
 
 export async function searchPages(query) {
   const cql = query ? `type = page AND title ~ "${String(query).replace(/"/g, '')}*" ORDER BY lastmodified DESC` : 'type = page ORDER BY lastmodified DESC';
-  const res = await confluence.user(route`/wiki/rest/api/search?cql=${cql}&limit=10`);
+  const res = await confluence.app(route`/wiki/rest/api/search?cql=${cql}&limit=10`);
   return (res.results || []).map((r) => ({ pageId: r.content?.id, title: r.content?.title || r.title, space: r.resultGlobalContainer?.title || '' }));
 }
 
 export async function linkContract({ projectKey, pageId }) {
   if (!pageId) return updateConfig(projectKey, { contract: null }, 'contract');
-  const page = await confluence.user(route`/wiki/api/v2/pages/${pageId}`);
+  const page = await confluence.app(route`/wiki/api/v2/pages/${pageId}`);
   const base = page._links?.base || '';
   return updateConfig(projectKey, { contract: { pageId: String(page.id), title: page.title, url: `${base}${page._links?.webui || ''}` } }, 'contract');
 }
