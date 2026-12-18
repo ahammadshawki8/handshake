@@ -21,7 +21,11 @@ function projectKeyOf(payload) {
 // Run an action for a caller who may see the project; turn failures into a plain answer the agent can relay.
 const action = (fn) => async (payload, context) => {
   try {
-    const accountId = context?.accountId || context?.principal?.accountId;
+    // Rovo passes context.accountId; MCP calls (F10) may carry the generic principal or actorAccountId instead.
+    const via = context?.accountId ? 'accountId' : context?.principal?.accountId ? 'principal' : context?.actorAccountId ? 'actorAccountId' : 'none';
+    const accountId = context?.accountId || context?.principal?.accountId || context?.actorAccountId;
+    console.log('Handshake action caller identified via', via);
+    if (!accountId) return { error: 'Handshake could not tell who is asking, so it shares nothing. Sign in to Atlassian in your client and try again.' };
     const projectKey = projectKeyOf(payload);
     if (!projectKey) return { error: 'Which Jira project? Give its key, for example NWB.' };
     if (!(await canBrowseProject(accountId, projectKey))) return { error: `You do not have access to project ${projectKey}, or it does not exist.` };
