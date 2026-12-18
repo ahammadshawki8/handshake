@@ -15,6 +15,7 @@ This file is the persistent memory of the project. Every session and every hando
 4. **Plan.md is the only planning and status doc.** No summary files after tasks. Two other docs are allowed:
    - `README.md` (public facing)
    - `JUDGES.md` (install and test guide for judges)
+   - `HANDOVER.md` (setup steps and checklist for whoever holds the baton next)
 5. **Update the progress log and checkboxes** in this file after every meaningful piece of work.
 6. **Work is serial, never parallel.** Only the person holding the baton edits the repo. Hand over using the protocol in section 12.
 7. **AI never decides money or scope.**
