@@ -246,3 +246,87 @@ export const dealSummary = (deal) =>
     baselineVersion: deal.steps?.baseline || null,
     appliedAt: deal.appliedAt || null,
   };
+
+// Goodwill exception (Plan.md F11): the agency decides to do the work at no charge, with a reason. No client approval
+// is needed (the client only gains), so this applies at once. It is recorded in the ledger as money given away.
+export async function applyGoodwill({ config, requestKey, summary, estimateH, reason, accountId }) {
+  const why = String(reason || '').trim();
+  if (why.length < 5) throw new Error('Give a reason for the goodwill, so the ledger explains it.');
+  const h = Number(estimateH);
+  if (!(h > 0)) throw new Error('Enter the estimate first.');
+  const id = `goodwill-${requestKey}`;
+  let deal = await getDeal(id);
+  if (deal?.status === 'applied') return deal;
+  const current = await getCurrentProposal(requestKey);
+  if (current?.status === 'approved') throw new Error('The client already approved an option for this request.');
+  deal = deal || { id, approvalKey: id, requestKey, projectKey: config.projectKey, kind: 'goodwill', status: 'pending', steps: {}, changes: [], createdAt: now() };
+  const save = async (patch) => {
+    deal = { ...deal, ...patch, steps: { ...deal.steps, ...(patch.steps || {}) } };
+    await saveDeal(deal);
+  };
+  const name = String(summary || '').trim().slice(0, 200);
+
+  if (!deal.steps.task) {
+    const versions = await jira.app(route`/rest/api/3/project/${config.projectKey}/versions`);
+    const phase1 = versions.find((v) => v.name === CURRENT_PHASE);
+    const created = await jira.app(route`/rest/api/3/issue`, {
+      method: 'POST',
+      body: {
+        fields: {
+          project: { key: config.projectKey },
+          issuetype: { id: await taskTypeId(config.projectKey) },
+          summary: name,
+          labels: [ADDED_LABEL, 'goodwill'],
+          timetracking: { originalEstimate: jiraDuration(h) },
+          fixVersions: phase1 ? [{ id: phase1.id }] : [],
+          description: adf(`Added as goodwill for ${requestKey}, at no charge to the client.`, `Reason: ${why}`),
+        },
+      },
+    });
+    await save({ steps: { task: created.key }, changes: [{ type: 'added', key: created.key, summary: name, estimateH: h, goodwill: true }] });
+  }
+  if (!deal.steps.link) {
+    await jira.app(route`/rest/api/3/issueLink`, { method: 'POST', body: { type: { name: 'Relates' }, inwardIssue: { key: requestKey }, outwardIssue: { key: deal.steps.task } } });
+    await save({ steps: { link: true } });
+  }
+  if (!deal.steps.ledger) {
+    await appendLedger({
+      at: now(), dealId: id, projectKey: config.projectKey, requestKey, kind: 'goodwill', title: `Goodwill: ${name}`, clientTitle: 'Added at no charge',
+      addedH: h, releasedH: 0, paidH: 0, paidUSD: 0, recoveredUSD: 0, absorbedUSD: h * config.rate, reason: why,
+      swapped: [], addedKey: deal.steps.task, requestSummary: name, approverId: accountId, approverName: null, annexUrl: null,
+    });
+    await save({ steps: { ledger: true } });
+  }
+  if (!deal.steps.baseline) {
+    const previous = await getCurrentBaseline(config.projectKey);
+    const b = await lockBaseline(config, { lockedBy: `goodwill ${requestKey}`, onlyKeys: previous ? [...previous.items.map((i) => i.key), deal.steps.task] : null });
+    await save({ steps: { baseline: b.version } });
+  }
+  if (!deal.steps.notified) {
+    await comment(requestKey, `Good news: we will add "${name}" at no extra cost. Your price stays ${usd(config.price)}.`, true);
+    await comment(requestKey, `Goodwill recorded in the Handshake ledger: ${h} h (${usd(h * config.rate)}) absorbed. Reason: ${why}`, false);
+    await save({ steps: { notified: true } });
+  }
+  if (current?.status === 'sent') await saveProposal({ ...current, status: 'superseded', decidedAt: now(), supersededBy: 'goodwill' });
+  if (!deal.steps.resolved) await save({ steps: { resolved: (await resolveRequest(requestKey).catch(() => null)) || 'open' } });
+  await save({ status: 'applied', appliedAt: now() });
+  return deal;
+}
+
+// Ledger totals for one project (Plan.md F11). "Covered" is extra work the client pays for or trades for: before
+// Handshake, this was the unpaid work. Goodwill is the work the agency chose to give away, with its reasons.
+export function ledgerTotals(entries, config) {
+  const sum = (f) => entries.reduce((s, e) => s + (Number(f(e)) || 0), 0);
+  const agreed = entries.filter((e) => e.kind !== 'goodwill');
+  return {
+    deals: agreed.length,
+    goodwillCount: entries.length - agreed.length,
+    coveredUSD: sum((e) => (e.kind === 'goodwill' || e.kind === 'defer' ? 0 : e.addedH * config.rate)),
+    paidUSD: sum((e) => e.paidUSD),
+    tradedH: sum((e) => e.releasedH),
+    deferredH: sum((e) => (e.kind === 'defer' ? e.addedH : 0)),
+    goodwillUSD: sum((e) => e.absorbedUSD),
+    currentPriceUSD: config.price + sum((e) => e.paidUSD),
+    originalPriceUSD: config.price,
+  };
+}

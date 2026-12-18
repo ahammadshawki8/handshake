@@ -1,5 +1,5 @@
 import Resolver from '@forge/resolver';
-import { listConfigs, getConfig, deleteConfig, deleteBaselines, getCurrentBaseline } from './lib/store';
+import { listConfigs, getConfig, deleteConfig, deleteBaselines, getCurrentBaseline, listLedger } from './lib/store';
 import { readItems, setOptional, lockBaseline, scopeSummary } from './lib/scope';
 import {
   listProjects,
@@ -17,6 +17,7 @@ import { jira, route } from './lib/http';
 import { tradesForProject, evaluateForProject, canBrowseProject, loadPlan } from './lib/trades';
 import { affectedBy } from './lib/graph';
 import { scopeStatus } from './lib/panel';
+import { applyGoodwill, ledgerTotals, dealSummary } from './lib/deals';
 import { listRequests, getRequest, rememberDraft, sendProposal, proposalStatus, applyAnyway } from './lib/proposals';
 import { getClientView, approveOption, declineOptions } from './lib/client';
 
@@ -191,6 +192,24 @@ resolver.define(
   boardOnly(async ({ payload, projectKey, context }) =>
     sendProposal({ config: await boardConfig(projectKey), requestKey: payload.requestKey, summary: payload.summary, estimateH: payload.estimateH, accountId: context.accountId }),
   ),
+);
+
+resolver.define(
+  'board.ledger',
+  boardOnly(async ({ projectKey }) => {
+    const config = await boardConfig(projectKey);
+    const entries = await listLedger(projectKey);
+    return { totals: ledgerTotals(entries, config), entries, price: config.price, currency: config.currency || 'USD' };
+  }),
+);
+
+resolver.define(
+  'board.goodwill',
+  boardOnly(async ({ payload, projectKey, context }) => {
+    const config = await boardConfig(projectKey);
+    await getRequest(config, payload.requestKey); // proves the request belongs to this project's desk
+    return dealSummary(await applyGoodwill({ config, requestKey: payload.requestKey, summary: payload.summary, estimateH: payload.estimateH, reason: payload.reason, accountId: context.accountId }));
+  }),
 );
 
 resolver.define('board.applyAnyway', boardOnly(async ({ payload, projectKey }) => applyAnyway(await boardConfig(projectKey), payload.requestKey)));

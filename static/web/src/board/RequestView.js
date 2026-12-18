@@ -144,6 +144,7 @@ export default function RequestView({ requestKey, projectKey, onChanged }) {
   const [selected, setSelected] = useState(null);
   const [custom, setCustom] = useState({ keys: [], result: null });
   const [affected, setAffected] = useState(null);
+  const [goodwill, setGoodwill] = useState({ open: false, reason: '' });
   const [busy, setBusy] = useState(null);
   const lastStatus = useRef(null);
 
@@ -248,6 +249,21 @@ export default function RequestView({ requestKey, projectKey, onChanged }) {
     }
   }
 
+  async function giveGoodwill() {
+    setBusy('goodwill');
+    setError(null);
+    try {
+      await call('board.goodwill', { requestKey, summary: trades.request.summary, estimateH: trades.request.estimateH, reason: goodwill.reason });
+      setGoodwill({ open: false, reason: '' });
+      await load();
+      onChanged();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function applyAnyway() {
     setBusy('apply');
     setError(null);
@@ -286,7 +302,8 @@ export default function RequestView({ requestKey, projectKey, onChanged }) {
   }
 
   const status = request.proposal?.status;
-  const locked = status === 'approved';
+  const gaveGoodwill = request.deal?.kind === 'goodwill' && request.deal.status === 'applied';
+  const locked = status === 'approved' || gaveGoodwill;
   const pick = custom.result?.ok ? custom.result.option : trades?.options.find((o) => o.id === selected) || null;
   const optional = (trades?.scope || []).filter((i) => i.optional);
   const blockedByKey = Object.fromEntries((trades?.blocked || []).map((b) => [b.key, b]));
@@ -307,7 +324,17 @@ export default function RequestView({ requestKey, projectKey, onChanged }) {
         {request.description && <blockquote className="quote">{request.description}</blockquote>}
       </header>
 
-      <ProposalBanner request={request} onResend={send} onApplyAnyway={applyAnyway} busy={busy === 'send' || busy === 'apply'} />
+      {gaveGoodwill && (
+        <section className="deal goodwill" aria-label="Given as goodwill">
+          <div className="deal-head">
+            <Lozenge appearance="removed">Given as goodwill</Lozenge>
+            <h3>{request.deal.changes[0]?.summary} is added at no charge</h3>
+            <p className="subtle">Recorded in the ledger with your reason. The client was told the price stays the same.</p>
+          </div>
+        </section>
+      )}
+
+      {!gaveGoodwill && <ProposalBanner request={request} onResend={send} onApplyAnyway={applyAnyway} busy={busy === 'send' || busy === 'apply'} />}
 
       {!locked && (
         <section className="prepare" aria-label="Size the request">
@@ -414,6 +441,31 @@ export default function RequestView({ requestKey, projectKey, onChanged }) {
               </Button>
             </div>
           )}
+          <div className="goodwill-row">
+            {!goodwill.open ? (
+              <button type="button" className="link-btn" onClick={() => setGoodwill({ ...goodwill, open: true })}>
+                Do it as goodwill instead
+              </button>
+            ) : (
+              <div className="goodwill-form">
+                <label className="field" htmlFor="hs-goodwill">
+                  Why give this away? It goes in the ledger.
+                  <textarea id="hs-goodwill" rows={2} value={goodwill.reason} onChange={(e) => setGoodwill({ ...goodwill, reason: e.target.value })} />
+                </label>
+                <div className="spread">
+                  <span className="note money-note">The agency absorbs {hrs(trades.request.estimateH)}, worth {usd(trades.request.estimateH * trades.rate)}. No client approval needed.</span>
+                  <div className="row">
+                    <Button appearance="subtle" onClick={() => setGoodwill({ open: false, reason: '' })}>
+                      Cancel
+                    </Button>
+                    <Button appearance="warning" isDisabled={goodwill.reason.trim().length < 5} isLoading={busy === 'goodwill'} onClick={giveGoodwill}>
+                      Give it as goodwill
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
           {status === 'sent' && (
             <div className="send-bar">
               <span className="subtle">Changed the estimate or the plan? Sending again replaces the options the client sees.</span>

@@ -28,7 +28,7 @@ export async function scopeStatus({ issueKey, projectKey }) {
       requestKey: e.requestKey,
       requestSummary: e.requestSummary || null,
       role: e.addedKey === issueKey ? (e.kind === 'defer' ? 'added-later' : 'added') : 'moved',
-      agreed: e.clientTitle,
+      agreed: e.kind === 'goodwill' ? `Goodwill: ${e.reason}` : e.clientTitle,
       approver: e.approverName || null,
       annexUrl: e.annexUrl || null,
     }));

@@ -275,3 +275,27 @@ label.field { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color:
 .sp-history ol { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
 .sp-history li { display: grid; gap: 2px; }
 .sp-history a { color: var(--ds-link, #0c66e4); font-size: 13px; }
+
+/* Tabs and the ledger (F11) */
+.tabs { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--hs-neutral); }
+.tab { border: 0; background: none; color: var(--hs-subtle); font: inherit; font-weight: 600; padding: 6px 14px; border-radius: 6px; cursor: pointer; min-height: 32px; }
+.tab.on { background: var(--hs-raised); color: var(--hs-text); box-shadow: 0 1px 2px rgba(9, 30, 66, 0.15); }
+.tab:focus-visible { outline: 2px solid var(--ds-border-focused, #388bff); outline-offset: 1px; }
+.ledger { max-width: 1040px; }
+.ledger-hero { display: grid; gap: 4px; padding: 20px; border-radius: var(--hs-radius); background: var(--hs-agreed-bg); }
+.hero { font-size: 52px; line-height: 1.05; font-weight: 600; color: var(--hs-text); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.tile { display: grid; gap: 2px; padding: 14px 16px; border: 1px solid var(--hs-border); border-radius: var(--hs-radius); background: var(--hs-raised); }
+.tile-label { font-size: 12px; font-weight: 600; color: var(--hs-subtle); }
+.tile-value { font-size: 24px; line-height: 30px; font-weight: 600; color: var(--hs-text); }
+.tile-note { font-size: 12px; color: var(--hs-subtlest); }
+.ledger-table-wrap { overflow-x: auto; }
+.ledger-table td.num { font-variant-numeric: tabular-nums; }
+.nowrap { white-space: nowrap; }
+.small-link { font-size: 12px; color: var(--ds-link, #0c66e4); }
+.goodwill-row { display: grid; }
+.link-btn { justify-self: start; background: none; border: 0; padding: 4px 0; color: var(--ds-link, #0c66e4); font: inherit; font-size: 13px; cursor: pointer; }
+.goodwill-form { display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--hs-radius); border: 1px dashed var(--ds-border-accent-orange, #e56910); background: var(--hs-money-bg); }
+.goodwill-form textarea { font: inherit; font-size: 14px; padding: 8px; border-radius: 6px; border: 1px solid var(--hs-border); background: var(--hs-raised); color: var(--hs-text); }
+.money-note { color: var(--hs-money); }
+.deal.goodwill { border-color: var(--ds-border-accent-orange, #e56910); background: var(--hs-money-bg); }

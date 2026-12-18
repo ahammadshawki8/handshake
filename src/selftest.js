@@ -15,6 +15,8 @@ import * as actions from './actions';
 import api from '@forge/api';
 import { affectedBy } from './lib/graph';
 import { scopeStatus } from './lib/panel';
+import { applyGoodwill, ledgerTotals } from './lib/deals';
+import { listLedger } from './lib/store';
 import { loadPlan } from './lib/trades';
 import { jira, route } from './lib/http';
 
@@ -146,6 +148,17 @@ export async function run(req) {
       return reply(200, await affectedBy({ items, keys: (q(req, 'keys') || '').split(','), accountId: q(req, 'accountId'), cloudId: q(req, 'cloud') }));
     }
     if (action === 'panel') return reply(200, await scopeStatus({ issueKey: q(req, 'issue'), projectKey: q(req, 'project') }));
+    if (action === 'goodwill') {
+      const config = await getConfig(q(req, 'project'));
+      const key = await throwaway(config, q(req, 'ask') || 'Can you add a favicon?');
+      const deal = await applyGoodwill({ config, requestKey: key, summary: q(req, 'summary'), estimateH: q(req, 'hours'), reason: q(req, 'reason'), accountId: q(req, 'accountId') });
+      return reply(200, { requestKey: key, status: deal.status, changes: deal.changes });
+    }
+    if (action === 'ledger') {
+      const config = await getConfig(q(req, 'project'));
+      const entries = await listLedger(config.projectKey);
+      return reply(200, { totals: ledgerTotals(entries, config), entries: entries.map((e) => `${e.kind} ${e.requestKey} added ${e.addedH}h traded ${e.releasedH}h paid ${e.paidUSD}${e.reason ? ' reason: ' + e.reason : ''}`) });
+    }
     if (action === 'status') return reply(200, await sampleStatus());
     if (action === 'step') return reply(200, await runSampleStep(q(req, 'step'), { accountId: q(req, 'accountId') }));
     if (action === 'remove') return reply(200, await removeSample());

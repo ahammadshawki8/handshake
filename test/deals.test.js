@@ -130,3 +130,22 @@ test('a no-choice hold clears once the client chooses', async () => {
   mockMem.set('proposal', proposal());
   expect((await applyDeal({ requestKey: 'NWBCR-1', approvalId: 'A1' })).status).toBe('applied');
 });
+
+const { ledgerTotals, applyGoodwill } = require('../src/lib/deals');
+
+test('ledger totals: covered work, cash paid, hours traded, deferrals and goodwill kept apart', () => {
+  const entries = [
+    { kind: 'swap', addedH: 12, releasedH: 12, paidUSD: 0 },
+    { kind: 'mix', addedH: 12, releasedH: 8, paidUSD: 120 },
+    { kind: 'defer', addedH: 6, releasedH: 0, paidUSD: 0 },
+    { kind: 'goodwill', addedH: 2, releasedH: 0, paidUSD: 0, absorbedUSD: 60 },
+  ];
+  expect(ledgerTotals(entries, { price: 3000, rate: 30 })).toEqual({
+    deals: 3, goodwillCount: 1, coveredUSD: 720, paidUSD: 120, tradedH: 20, deferredH: 6, goodwillUSD: 60, currentPriceUSD: 3120, originalPriceUSD: 3000,
+  });
+});
+
+test('goodwill needs a reason before anything changes', async () => {
+  await expect(applyGoodwill({ config: { projectKey: 'NWB', price: 3000, rate: 30 }, requestKey: 'NWBCR-1', summary: 'Favicon', estimateH: 1, reason: ' ' })).rejects.toThrow(/reason/);
+  expect(writes()).toEqual([]);
+});

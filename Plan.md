@@ -333,7 +333,7 @@ What the judges told us (Adam Moore, Forge Group PM, build session at 27:30):
 
 **P2: nice to have**
 - [x] F10 rovo:mcp exposing the same actions (+ `app.rovo` metadata). Verified from Claude Code on 19 Dec.
-- [ ] F11 deal ledger page
+- [ ] F11 deal ledger page. Built and verified through the self-test; waiting for a browser check.
 
 **Ship readiness**
 - [ ] Remove the developer self-test web trigger (`handshake-selftest`, `src/selftest.js`) and the `HS_SELFTEST_TOKEN` variable
@@ -604,3 +604,9 @@ Phase 1 done. **Baton is with Ashfaq (Phase 2).** Start at section 11, Phase 2, 
   - Added `app.compatibility` (Jira required, Confluence optional); uninstalled the separate Confluence installation, deployed, reconnected Confluence to the Jira installation (now one installation, "Jira (required)"). Verified the contract still reads from Confluence and the sample data is intact.
   - Next: Ashfaq enables the tools in admin, connects Claude Code, tries a tool call.
   - Done: after enabling the tools, Claude Code connected and called a Handshake tool successfully; the log shows the MCP caller arrives as `context.accountId`, so the per-person project check applies. Next: F11 ledger page.
+- **2026-12-19 (Ashfaq), F11 deal ledger.**
+  - Trade Board has Requests | Ledger tabs. Ledger: one hero figure "Extra work paid for or traded" (added hours x rate for pay, swap and mix: the work that used to go unpaid), a KPI row (paid by the client with the new price, hours traded, planned for phase 2, given as goodwill with the count), then every entry with date, request, outcome, added, traded, paid, approver and annex link. Built to the dataviz stat-tile rules (one hero figure, sentence-case labels, proportional digits in tiles, tabular digits in the table, text in text colours).
+  - Goodwill exceptions (new): "Do it as goodwill instead" on a request; a reason is required; adds the work at no charge (labels `scope-added`, `goodwill`), links it, records the absorbed money and the reason in the ledger, re-locks the scope with only that task added, tells the client the price stays, resolves the request. The issue panel shows "Goodwill: <reason>" in the history.
+  - `ledgerTotals` and the goodwill reason rule are unit tested (44 tests).
+  - Verified live: goodwill on NWBCR-13 (Favicon, 1 h, USD 30, with reason) and a mix deal on NWBCR-12 (USD 360 covered, USD 120 paid, 8 h traded, price USD 3,120). The data is left in place for Ashfaq to look at; Reset the sample clears it.
+  - Next: ship readiness (remove the self-test, distribution and install link, JUDGES.md, clean-site run, raw walkthrough, Handover 2).

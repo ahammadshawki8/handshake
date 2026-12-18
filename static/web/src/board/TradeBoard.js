@@ -6,6 +6,7 @@ import { call } from '../api';
 import { usd, ago } from '../format';
 import { openNew, setupUrl } from '../links';
 import RequestView from './RequestView';
+import Ledger from './Ledger';
 
 const STATE = {
   sent: { label: 'Options sent', appearance: 'inprogress' },
@@ -20,6 +21,7 @@ export default function TradeBoard({ context }) {
   const [error, setError] = useState(null);
   const [active, setActive] = useState(null);
   const [showClosed, setShowClosed] = useState(false);
+  const [tab, setTab] = useState('requests');
 
   const load = useCallback(async () => {
     try {
@@ -89,14 +91,22 @@ export default function TradeBoard({ context }) {
   );
   return (
     <main className="board">
-      <header className="board-head">
+      <header className="board-head spread">
         <div>
           <h1 className="title">Trade Board</h1>
           <p className="subtle">
             {board.projectName} · fixed price {usd(board.price)} · approver {board.approvers.map((a) => a.displayName).join(', ') || 'not set'}
           </p>
         </div>
+        <div className="tabs" role="tablist" aria-label="Trade Board views">
+          {[['requests', 'Requests'], ['ledger', 'Ledger']].map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={tab === id} className={`tab ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
       </header>
+      {tab === 'ledger' ? <Ledger key="ledger" /> : (
       <div className="board-body">
         <nav className="inbox" aria-label="Client requests">
           <div className="inbox-title">
@@ -116,6 +126,7 @@ export default function TradeBoard({ context }) {
           {active ? <RequestView key={active} requestKey={active} projectKey={board.projectKey} onChanged={load} /> : <p className="subtle">Pick a request.</p>}
         </section>
       </div>
+      )}
     </main>
   );
 }
