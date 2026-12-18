@@ -152,14 +152,7 @@ modules:
         - explain-trade
         - create-change-request
 
-  # Developer self-test, token-guarded. Remove before distribution (Plan.md section 16).
-  webtrigger:
-    - key: handshake-selftest
-      function: selftest
-
   function:
-    - key: selftest
-      handler: selftest.run
     - key: resolver
       handler: index.handler
     - key: on-issue-event

@@ -1,0 +1,107 @@
+# Handshake: install and test guide for judges
+
+Handshake helps an agency and its client agree on a fair trade when the client asks for more work on a fixed-price project. The agency sees fair options in Jira, the client approves one in the Jira Service Management portal, and Handshake then updates the Jira plan and writes the change agreement in Confluence.
+
+This guide takes about 15 minutes. Every step works on a fresh site with sample data that Handshake creates and removes for you.
+
+---
+
+## 1. What you need
+
+- An Atlassian Cloud site with **Jira**, **Jira Service Management** and **Rovo**. **Confluence** is optional but recommended: without it the contract and the change agreement pages are skipped. A free Codegeist developer site has all of them.
+- You must be a **site administrator** (and an organization administrator for the optional MCP step).
+- A phone is nice for the client step but not required.
+
+## 2. Install
+
+1. Open the install link: **INSTALL LINK (added at submission)**.
+2. Pick your site and install. Handshake installs in Jira and connects to Confluence.
+3. Optional but recommended for the "who is affected" avatars: in **admin.atlassian.com > Apps > Sites > your site > Connected apps > Handshake**, check that the Teamwork Graph permissions are allowed.
+
+Handshake acts as the app for setup, so there is no "Allow access" prompt. Setup still checks that you are a Jira administrator.
+
+## 3. Create the sample (1 minute)
+
+1. Go to **Jira settings (gear) > Apps > Handshake setup** (left menu).
+2. Click **Try with sample data**, then **Create sample data**. Eleven steps tick off one by one.
+3. You get:
+   - **[Sample] Northwind Bakery website** (key `NWB`): a USD 3,000 fixed-price website, 13 estimated tasks, 100 hours in total. Blog, Newsletter signup, Instagram feed, Store locator and Payment form are optional. Online checkout depends on Payment form.
+   - **[Sample] Northwind client requests** (key `NWBCR`): a service desk with one request type, "Ask for a change".
+   - A Confluence space **[Sample] Northwind Bakery** with the contract. Clause 4.2 says multilingual work is not included.
+   - **Sam Ortiz (Sample)** has asked: "Can we add multilingual support?" (`NWBCR-1`).
+   - **You play Olivia**, the client approver. (Jira never lets the person who raised a request approve it, so the sample uses two client people: Sam asks, you approve.)
+
+If your site already uses these keys, Handshake picks the next free ones (for example `NWB2`).
+
+## 4. The golden journey
+
+### Step 1: the agency sees fair options (Trade Board)
+1. Open the project **[Sample] Northwind Bakery website** and click **Handshake** in the project sidebar. The **Trade Board** opens on Sam's request.
+2. In **Your estimate (hours)** type `12`, then click **Find fair options**.
+3. Expect exactly these four options, worked out from the live Jira plan (no AI):
+
+| Option | Client pays |
+|---|---|
+| Pay USD 360 | USD 360 |
+| Swap Blog and Newsletter signup | USD 0 |
+| Swap Blog and pay USD 120 | USD 120 |
+| Do it in Phase 2 | USD 0 |
+
+4. Click the option cards. The **balance bar** tips under the 12 unpaid hours and levels out for each option.
+5. Each card shows **Affects**: the people whose work moves, and from Teamwork Graph, people whose work depends on it. (The Teamwork Graph API is in preview and sometimes does not answer; the card then says "via Jira" and shows the Jira assignees.)
+6. Under **Try your own swap**, click **Payment form**. Expect a red box: "Online checkout depends on Payment form."
+
+### Step 2: ask the Scope Broker agent (Rovo)
+1. Click **Ask Scope Broker**. Rovo chat opens with the request.
+2. Expect it to restate the request and quote clause 4.2 of the contract word for word, then ask for your estimate.
+3. Reply `12 hours`. Expect the same four options. Every number comes from Handshake's actions, never from the model.
+
+### Step 3: send the options to the client
+1. Back on the Trade Board, click **Send to client**.
+2. A QR code appears. Scan it with your phone, or click **Open the client view**.
+
+### Step 4: the client approves (customer portal)
+1. On the request in the portal you see **Choose how to add Multilingual support**, with four options in plain words and the price difference only: no hours, no rates.
+2. Choose **Swap it for Blog and Newsletter signup** and tap **Approve this option**.
+3. Expect the **Agreed** screen with the Handshake mark. The approval is recorded as a native Jira Service Management approval in your name.
+
+### Step 5: the deal applies itself
+Within about 20 seconds, the Trade Board shows **Agreed and applied**:
+- a new task **Multilingual support, 12 h** in the sample project (Phase 1), linked to the request;
+- **Blog** and **Newsletter signup** moved to the **Phase 2** version, each with a comment saying why;
+- a Confluence page **Change agreement NWBCR-1: Multilingual support** under the contract;
+- Phase 1 still adds up to **100 hours, still USD 3,000**.
+
+Also look at:
+- the **Ledger** tab on the Trade Board: USD 360 of extra work covered, 12 hours traded, price still USD 3,000;
+- any task's **Handshake scope** panel (for example Blog: "Moved to phase 2", with the agreement and a link to the annex).
+
+### Step 6: a stale approval is refused
+1. In **Handshake setup**, click **Reset the sample**. It puts the plan back and creates a fresh request from Sam.
+2. On the Trade Board: open the new request, estimate `12`, **Find fair options**, **Send to client**.
+3. In Jira, move **Blog** to **In Progress** (a developer started it).
+4. In the client view, choose **Swap it for Blog and Newsletter signup** and tap **Approve**.
+5. Expect: **These options are out of date**. Nothing is approved. The Trade Board says "The plan changed: Blog moved to In Progress" and offers **Send fresh options** (without the Blog).
+6. Move Blog back to **To Do** when you are done.
+
+## 5. Optional: Handshake tools in Claude Code (MCP)
+
+1. In **admin.atlassian.com > Apps > Sites > your site > Connected apps > Handshake > Details**, scroll to **Tools** and click **Enable tools** ("Expose tools to MCP-compatible apps"). External MCP access is off by default.
+2. In a terminal: `claude mcp add --transport http handshake https://mcp.atlassian.com/forge/99f8fea9-aee2-4059-a13d-9694d828b2a7`
+3. Start Claude Code, run `/mcp`, choose **handshake** and sign in. Your site appears once the tools are enabled.
+4. Ask: "Using Handshake, the client on project NWB wants multilingual support, about 12 hours. Which contract clause covers it and what are the fair trades?"
+
+## 6. Optional: use it on your own project
+
+In **Handshake setup**, choose **Use with my project** and follow the seven steps: pick a project, enter the fixed price and hourly rate, tick the optional tasks, create the client desk, add the client approver (or yourself) and a requester, link the contract page, and lock the scope. The demo projects on a developer site work.
+
+## 7. Clean up
+
+- **Reset the sample** puts the sample back to the start (for another run).
+- **Remove sample data** sends the sample projects and the contract space to the trash. Sam stays as a portal customer: Jira has no API to delete customers.
+
+## Known limits
+
+- Apps cannot put request types on the portal menu. For clients to raise requests themselves on a real desk, an admin drags "Ask for a change" into a portal group once. The sample raises Sam's request for him, so it does not need this.
+- The Teamwork Graph API is in preview and answers only part of the time; Handshake retries, caches the last answer and falls back to Jira assignees.
+- Rovo can take a few minutes to show a newly installed agent.

@@ -1,106 +1,79 @@
-# Handover to Ashfaq: Phase 2 (build)
+# Handover to Shawki: Phase 3 (finalize, video, submit)
 
-Hi Ashfaq, the project is set up and it is your turn.
+Hi Shawki, the build is done and the baton is yours. Everything about the product is in `Plan.md`; this file is the quick start.
 
-**Hand back by 21 Dec, 18:00 Bangladesh time.** Shawki needs about 28 hours after that for finishing, the video and the Devpost submission.
-
-Everything about the product is in `Plan.md`. This file only covers getting set up and where to start.
+**Deadline:** submitted by **22 Dec, 22:00 Bangladesh time** (hard deadline 23 Dec, 02:00).
 
 ---
 
-## 1. Access (do first)
+## 1. What works (all verified on a live site)
 
-- [ ] Accept the GitHub invite to `ahammadshawki8/handshake`.
-- [x] Atlassian account created and added as **Admin** on the Forge app (done 18 Dec). You can deploy, install and read logs on your own.
-- [ ] Create a Forge API token: https://id.atlassian.com/manage-profile/security/api-tokens
+- **F1 Setup**: "Use with my project" (the real product) and "Try with sample data" (one click), Reset the sample, Remove sample data.
+- **F2 Locked scope** with a plan fingerprint (hash).
+- **F3 Solver**: pay, swap, mix, defer; blocked swaps with the reason. On the sample, 12 h gives Pay USD 360, Swap Blog and Newsletter signup, Swap Blog and pay USD 120, Do it in Phase 2.
+- **F4 Trade Board**: inbox, balance bar, option cards, try your own swap, send to client, QR code.
+- **F5 Client view** in the portal: plain options, one-tap native JSM approval as the client.
+- **F6 Stale check**: on panel load, on tap and in the executor.
+- **F7 Deal executor**: task added, swapped tasks to Phase 2, Confluence annex, ledger, new locked scope, request resolved. Runs once per approval.
+- **F8 Scope Broker** Rovo agent: quotes clause 4.2, never invents numbers.
+- **F9 Teamwork Graph**: "Affects" on option cards.
+- **F10 MCP**: verified from Claude Code.
+- **F11 Ledger** with goodwill exceptions.
+- **F13 Issue panel**: scope state, trade check, history, flags unplanned work.
+- Cut: **F12** workflow validator (top of the cut list).
+- Tests: 44 unit tests (`npm test`) and an integration run (`npm run test:integration`).
 
-## 2. Machine setup
+The last full golden-journey run (stale refusal included) passed on 19 Dec on Ashfaq's site.
 
-- [ ] Install Node **24.22 or newer**. Forge CLI 16.2 refuses older versions.
-- [ ] Install and log in to the Forge CLI:
-  ```
-  npm install -g @forge/cli@latest
-  forge login
-  ```
-- [ ] Once you are Admin on the app, get your own free Codegeist demo site (it comes with Rovo, JSM and Confluence):
-  ```
-  forge site provision
-  ```
-- [ ] Clone, build, deploy and install on your site:
-  ```
-  git clone https://github.com/ahammadshawki8/handshake
-  cd handshake
-  npm install
-  cd static/web && npm install && npm run build && cd ../..
-  forge lint
-  forge deploy -e development --non-interactive
-  forge install -e development --site <your-site>.atlassian.net --product jira --non-interactive
-  ```
-- [ ] Open your site, open any Jira project and check that the **Handshake** project page shows the placeholder screen.
+## 2. Get running
 
-If `forge whoami` says "not logged in" even after `forge login`, set the Windows **user** environment variables `FORGE_EMAIL` and `FORGE_API_TOKEN` instead.
+```
+git pull
+npm install
+cd static/web && npm install && npm run build && cd ../..
+forge lint
+```
 
-## 3. What to build
+Environments:
+- `production`: what the install link installs. See section 5 for its state.
+- `development`: yours, installed on one-atlas-l9q7i but still on the Phase 1 scaffold. Deploy and upgrade to get the real app: `forge deploy -e development`, then `forge install --upgrade -e development --site one-atlas-l9q7i.atlassian.net --product jira`, then connect Confluence with `forge install -e development --site one-atlas-l9q7i.atlassian.net --product confluence`.
+- `ashfaq`: Ashfaq's, on one-atlas-z4z7v. The sample is ready there (fresh request NWBCR-15).
 
-Read `Plan.md` top to bottom first:
+Two things that cost us time:
+- The manifest now declares **Jira required, Confluence optional**. On a site where the app was installed in Confluence separately, `forge deploy` refuses: run `forge uninstall -i <confluence installation id>` first, then deploy, then install Confluence again (it connects to the Jira installation).
+- Scope changes need `forge deploy --approve MAJOR_VERSION_RULE` and then `forge install --upgrade` on every product.
 
-- Rules: section 0
-- Your checklist: section 11, **Phase 2**
-- Golden journey: section 7
-- Design: section 8
-- Architecture: section 9
-- Solver spec: section 10
+## 3. Demo and video tips
 
-Work in this order:
+- Before every take: **Handshake setup > Reset the sample**. It puts the plan back, clears the ledger and the annex pages, and creates a fresh request from Sam.
+- In the sample the admin plays **Olivia**, the client approver. Sam is a portal-only customer you cannot log in as; that is fine, the requester never needs to act.
+- Stale approval demo: send the options, move **Blog** to In Progress in Jira, then tap Approve in the client view. Move Blog back afterwards.
+- Scope Broker: show the conversation from a **new chat** (an early version described the sent options in its own words; fixed on 19 Dec).
+- The deal applies in about 20 seconds; the Trade Board updates every 5 seconds.
+- Teamwork Graph avatars sometimes say "via Jira": the graph preview API answers only part of the time. Reload, or show it again later.
 
-1. **F1 to F7**: must work for the video:
-   - sample data
-   - baseline
-   - solver
-   - Trade Board
-   - client portal view
-   - stale-approval check
-   - deal executor
-2. **F8 and F9**: bonus prizes (Scope Broker Rovo agent, Teamwork Graph).
-3. F13, F10, F11: only if time allows.
+## 4. Known issues and limits
 
-If you fall behind, use the cut list in section 11. **Never cut F1 to F8.**
+- Teamwork Graph: only `BLOCKS` works in `jiraWorkItemHierarchy`, and even that fails on about 3 calls in 4. Handshake retries 8 times, caches the last answer 15 minutes, and falls back to Jira.
+- Apps cannot add a request type to a portal group: a real desk needs one manual drag of "Ask for a change" into a portal group (Setup says so). The sample does not need it.
+- Jira never lets a reporter approve their own request: the requester and the approver are different people by design.
+- Live updates use 5 second polling, not Forge Realtime (the plan's fallback).
+- JUDGES.md has a placeholder for the install link.
 
-## 4. Rules that matter most
+## 5. Still open from Phase 2 (owner in brackets)
 
-- Commit only from your own GitHub account (`ashfaqstu`). Never add Claude or any AI as co-author: no `Co-Authored-By` lines.
-- No emojis and no long dashes anywhere: code, UI, docs, commits.
-- No generic, AI-looking UI. Follow the design direction in Plan.md section 8.
-- Every number shown to the client comes from Jira estimates and the solver, never from AI.
-- The client never sees internal rates or margins.
-- Plan.md is the planning doc. Tick its checkboxes and add a progress-log line after each feature.
+- [ ] **Production deploy** of the finished app (Ashfaq; blocked on 19 Dec waiting for his OK). Until then, production still has the Phase 1 scaffold, and the install link would install that.
+- [ ] **Distribution**: developer console > Handshake > Distribution > enable sharing, copy the install link into JUDGES.md (Ashfaq or Shawki).
+- [ ] **Clean-site run** of JUDGES.md from the install link (a site with no Handshake on it; Shawki's one-atlas-l9q7i works once its development install is removed, or a new free developer site).
+- [ ] **Raw walkthrough recording** of the golden journey for the video (Ashfaq).
+- [ ] **Install swap** in community thread 103885 (Ashfaq or Shawki).
 
-## 5. Prompt for your Claude Code
-
-Paste this when you start a session:
-
-> Read Plan.md and HANDOVER.md fully. You are building Phase 2 for me (GitHub: ashfaqstu). Follow the Rules in Plan.md section 0 strictly and never add yourself as a git co-author. Work through Plan.md section 11 Phase 2 in order, starting at F1, following sections 7 to 10. After each feature: run forge lint, build the UI, deploy to development, install or upgrade on my site, verify it works in the browser, tick the checkbox, add a progress-log line, then commit and push.
-
-## 6. Before you hand back (Plan.md section 12)
-
-- [ ] Set the app's distribution to sharing, install it from the install link on a second clean site, and run the golden journey end to end.
-- [ ] Write `JUDGES.md`:
-  - site requirements
-  - exact steps
-  - the numbers judges should see
-  - how to remove the sample data
-- [ ] Record a raw screen walkthrough of the golden journey (no editing needed) and share the file with Shawki.
-- [ ] Push everything and add a progress-log entry in Plan.md with:
-  - what works
-  - known bugs
-  - the deploy state
-  - the install link
-- [ ] Tell Shawki the baton is back.
+Then Phase 3 in `Plan.md` section 11.
 
 ## Quick facts
 
 - **App ID:** `99f8fea9-aee2-4059-a13d-9694d828b2a7`
-- **Developer Space:** DoNotMiss (owner: Shawki)
-- **Shawki's dev site:** https://one-atlas-l9q7i.atlassian.net
+- **MCP endpoint:** `https://mcp.atlassian.com/forge/99f8fea9-aee2-4059-a13d-9694d828b2a7`
+- **Ashfaq's site:** https://one-atlas-z4z7v.atlassian.net (environment `ashfaq`)
+- **Shawki's site:** https://one-atlas-l9q7i.atlassian.net (environment `development`)
 - **Repo:** https://github.com/ahammadshawki8/handshake
-- **Deadline:** 22 Dec, 12:00 PT, which is **23 Dec, 02:00 Bangladesh time**
