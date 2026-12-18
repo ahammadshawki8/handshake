@@ -73,6 +73,15 @@ function annexBody({ config, proposal, option, client, approverName, request, ta
   ].join('');
 }
 
+// Close a client request in JSM: the first transition into a done status, preferring Resolve, Complete or Done.
+export async function resolveRequest(requestKey) {
+  const { transitions } = await jira.app(route`/rest/api/3/issue/${requestKey}/transitions`);
+  const done = (transitions || []).filter((t) => t.to?.statusCategory?.key === 'done');
+  const pick = done.find((t) => /resolve|complete|done/i.test(t.name)) || done.find((t) => !/cancel|decline|reject/i.test(t.name)) || done[0];
+  if (pick) await jira.app(route`/rest/api/3/issue/${requestKey}/transitions`, { method: 'POST', body: { transition: { id: pick.id } } });
+  return pick?.to?.name || null;
+}
+
 // Apply one approved deal. Safe to call any number of times for the same approval.
 export async function applyDeal({ requestKey, approvalId, force = false }) {
   const config = await configForRequest(requestKey);
@@ -207,6 +216,10 @@ export async function applyDeal({ requestKey, approvalId, force = false }) {
         : `${proposal.request.summary} is in the plan${option.swapped.length ? `, and ${joinNames(option.swapped.map((s) => s.summary))} moved to phase 2` : ''}.`;
     await comment(requestKey, `Done. ${what} ${client.priceLine}${deal.annex?.url ? ` Your change agreement: ${deal.annex.url}` : ''}`, true);
     await save({ steps: { notified: true } });
+  }
+
+  if (!deal.steps.resolved) {
+    await save({ steps: { resolved: (await resolveRequest(requestKey).catch(() => null)) || 'open' } });
   }
 
   await save({ status: 'applied', appliedAt: now() });

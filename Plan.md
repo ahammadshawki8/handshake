@@ -327,7 +327,7 @@ What the judges told us (Adam Moore, Forge Group PM, build session at 27:30):
 - [x] F7 deal executor: Jira changes, Phase 2 version, Confluence annex, ledger, idempotency (verified live on NWBCR-5, then reset)
 
 **P1: bonus prizes**
-- [ ] F8 Scope Broker Rovo agent + 4 actions (prompt in a resource file)
+- [ ] F8 Scope Broker Rovo agent + 4 actions (prompt in a resource file). Built and every action verified through the self-test; waiting for a Rovo chat check.
 - [ ] F9 Teamwork Graph curated query (dependencies + owners) shown on option cards
 - [ ] F13 issue panel
 
@@ -571,3 +571,10 @@ Phase 1 done. **Baton is with Ashfaq (Phase 2).** Start at section 11, Phase 2, 
   - Verified live on NWBCR-5: send, native approval empty until the tap, approve as Olivia, the queue applied it (NWB-14 Multilingual support 12 h added and linked; Blog and Newsletter to Phase 2 with comments; annex under the contract; baseline v4; Phase 1 still 100 h = USD 3,000), re-queueing the same approval changed nothing, then reset. NWBCR-1 is held as "no-choice" (approved with JSM's own button before this change).
   - 42 unit tests (7 executor tests: apply, idempotent, resume after failure, stale hold and apply anyway, no-choice hold and release, trigger race).
   - Fresh request for the next run: NWBCR-6. Next: Ashfaq runs the journey in the browser; then F8 Scope Broker.
+- **2026-12-19 (Ashfaq), F8 Scope Broker.**
+  - `src/actions.js`: `get-scope-baseline` (deal, locked scope, live tasks with dependencies, phase 2 list, and the linked contract as plain numbered lines so the agent quotes clause 4.2 word for word), `find-trades` (the solver's options unchanged, plus what cannot be swapped and why), `explain-trade` (by key or task name), `create-change-request` (sends the options for a named client request; without a key it lists the open requests; actionVerb CREATE so Rovo asks the user to confirm).
+  - Every action reads the caller from `context.accountId` (never from model-filled inputs) and checks project browse permission; it refuses without an estimate rather than guessing one.
+  - Prompt rewritten (`prompts/scope-broker.txt`): numbers only from actions, the estimate only from the user, options unchanged and in order, the rate is internal, plain short sentences.
+  - Requests are now resolved in JSM when their deal is applied, and Reset the sample closes earlier sample requests, so the inbox and the agent only see live requests. Fresh request: NWBCR-7.
+  - Verified through the self-test as Ashfaq: clause 4.2 returned, the journey's four options, Payment form blocked with its reason, the no-estimate refusal, the open request list; Sam is refused.
+  - Next: Ashfaq tries Scope Broker in Rovo chat from the Trade Board; then F9 Teamwork Graph.

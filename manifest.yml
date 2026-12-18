@@ -57,8 +57,9 @@ modules:
       description: Turns a client's change request into fair scope trades for fixed-price projects.
       prompt: resource:prompts;scope-broker.txt
       conversationStarters:
-        - What can we trade for the client's new request?
-        - Show the approved scope baseline for this project
+        - The client asked for something new. What fair trades do we have?
+        - Which contract clause covers this request?
+        - Why can the payment form not be swapped out?
       actions:
         - get-scope-baseline
         - find-trades
@@ -118,8 +119,13 @@ modules:
       name: Create change request
       function: fn-create-request
       actionVerb: CREATE
-      description: Creates a change request proposal with trade options for the client to approve.
+      description: Sends fair trade options for a client request to the client approver, after the user confirms. Needs the client request key.
       inputs:
+        requestKey:
+          title: Client request key
+          type: string
+          required: false
+          description: The client request on the client desk, for example NWBCR-6. Leave empty to get the list of open requests.
         projectKey:
           title: Project key
           type: string

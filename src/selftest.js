@@ -11,6 +11,7 @@ import { sendProposal, approversFieldId } from './lib/proposals';
 import { getClientView, approveOption } from './lib/client';
 import { getCurrentProposal, saveProposal, getDealForRequest } from './lib/store';
 import { enqueueDeal } from './lib/deals';
+import * as actions from './actions';
 import { jira, route } from './lib/http';
 
 async function throwaway(config, summary) {
@@ -122,6 +123,12 @@ export async function run(req) {
     }
     if (action === 'approve') return reply(200, await approveOption({ requestKey: q(req, 'request'), accountId: q(req, 'accountId'), optionId: q(req, 'option') }));
     if (action === 'clientview') return reply(200, await getClientView({ requestKey: q(req, 'request'), accountId: q(req, 'accountId') }));
+    if (action === 'rovo') {
+      const fn = actions[q(req, 'fn')];
+      if (!fn) return reply(400, { error: 'unknown action function' });
+      const payload = { projectKey: q(req, 'project'), requestSummary: q(req, 'summary'), estimateHours: q(req, 'hours'), issueKey: q(req, 'issue'), requestKey: q(req, 'request') };
+      return reply(200, await fn(payload, { accountId: q(req, 'accountId') }));
+    }
     if (action === 'status') return reply(200, await sampleStatus());
     if (action === 'step') return reply(200, await runSampleStep(q(req, 'step'), { accountId: q(req, 'accountId') }));
     if (action === 'remove') return reply(200, await removeSample());

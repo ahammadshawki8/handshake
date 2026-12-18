@@ -2,6 +2,7 @@ import { jira, confluence, route } from './http';
 import { getSample, saveSample, deleteSample, getConfig, deleteConfig, deleteBaselines } from './store';
 import { connectProject, createDesk, ensureRequestType, setClientPeople, ensureCustomer, linkContract, freeProjectKey, REQUEST_TYPE_NAME } from './onboarding';
 import { lockBaseline } from './scope';
+import { resolveRequest } from './deals';
 import { OPTIONAL_LABEL } from './scope-model';
 import { SCRUM_TEMPLATE, SAMPLE, TASKS, LINKS, STEPS } from './sample-data';
 
@@ -220,6 +221,16 @@ export async function resetSample({ accountId }) {
       await confluence.appRaw(route`/wiki/api/v2/pages/${c.id}`, { method: 'DELETE', allow: [404] });
       done.push(`deleted page ${c.title}`);
     }
+  }
+
+  // Close earlier sample requests so the inbox and Scope Broker only show the fresh one.
+  const open = await jira.app(route`/rest/api/3/search/jql`, {
+    method: 'POST',
+    body: { jql: `project = "${config.desk.projectKey}" AND statusCategory != Done`, fields: ['summary'], maxResults: 50 },
+  });
+  for (const r of open.issues || []) {
+    const to = await resolveRequest(r.key).catch(() => null);
+    if (to) done.push(`${r.key} closed (${to})`);
   }
 
   await lockBaseline(config, { lockedBy: accountId });
