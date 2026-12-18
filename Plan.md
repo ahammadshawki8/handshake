@@ -327,7 +327,7 @@ What the judges told us (Adam Moore, Forge Group PM, build session at 27:30):
 - [x] F7 deal executor: Jira changes, Phase 2 version, Confluence annex, ledger, idempotency (verified live on NWBCR-5, then reset)
 
 **P1: bonus prizes**
-- [ ] F8 Scope Broker Rovo agent + 4 actions (prompt in a resource file). Built and every action verified through the self-test; waiting for a Rovo chat check.
+- [x] F8 Scope Broker Rovo agent + 4 actions (prompt in a resource file). Verified in Rovo chat on 19 Dec: clause 4.2 quoted, estimate asked for, options sent for NWBCR-7.
 - [ ] F9 Teamwork Graph curated query (dependencies + owners) shown on option cards
 - [ ] F13 issue panel
 
@@ -578,3 +578,7 @@ Phase 1 done. **Baton is with Ashfaq (Phase 2).** Start at section 11, Phase 2, 
   - Requests are now resolved in JSM when their deal is applied, and Reset the sample closes earlier sample requests, so the inbox and the agent only see live requests. Fresh request: NWBCR-7.
   - Verified through the self-test as Ashfaq: clause 4.2 returned, the journey's four options, Payment form blocked with its reason, the no-estimate refusal, the open request list; Sam is refused.
   - Next: Ashfaq tries Scope Broker in Rovo chat from the Trade Board; then F9 Teamwork Graph.
+- **2026-12-19 (Ashfaq), F8 checked in Rovo chat.**
+  - Works: restated the request (English and French, from Sam's description), quoted clause 4.2 word for word, asked for the estimate, sent the options for NWBCR-7 (proposal 1, approval pending).
+  - Found: after sending, the agent invented "the wording sent to the client" (its own text, using the internal word "scope"). Fixed: `sendProposal` returns `clientSees` (the exact comment and client option lines) and the prompt forbids describing the sent text any other way. Client drafts written by the agent must avoid scope, estimate and baseline and are labelled as drafts.
+  - Video note: show the agent's send answer only after this fix.

@@ -129,6 +129,7 @@ export const createChangeRequest = action(async ({ payload, projectKey, config, 
     options: sent.proposal.optionCount,
     approver: (config.approvers || []).map((a) => a.displayName).join(', '),
     clientLink: sent.portalUrl,
-    note: 'The client sees plain options and the price difference only, never hours or the rate.',
+    clientSees: sent.clientSees,
+    note: 'clientSees is the exact text the client received. Show it as it is; do not reword it or add your own version.',
   };
 });

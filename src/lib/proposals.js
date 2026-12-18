@@ -133,20 +133,20 @@ export async function sendProposal({ config, requestKey, summary, estimateH, acc
 
   const who = config.approvers.map((a) => a.displayName).join(' or ');
   const intro = previous ? 'We have updated your options' : `We have prepared ${proposal.options.length} options`;
-  await jira.app(route`/rest/servicedeskapi/request/${requestKey}/comment`, {
-    method: 'POST',
-    body: {
-      public: true,
-      body: `${intro} for "${proposal.request.summary}". ${who} can open this request to compare them and approve one.`,
-    },
-  });
+  const commentText = `${intro} for "${proposal.request.summary}". ${who} can open this request to compare them and approve one.`;
+  await jira.app(route`/rest/servicedeskapi/request/${requestKey}/comment`, { method: 'POST', body: { public: true, body: commentText } });
 
   if (previous && previous.status === 'sent') {
     await saveProposal({ ...previous, status: 'superseded', decidedAt: now }, { current: false });
   }
   await saveProposal(proposal);
   await rememberDraft(requestKey, proposal.request);
-  return { proposal: proposalSummary(proposal), portalUrl: portalRequestUrl(await siteUrl(), config, requestKey) };
+  return {
+    proposal: proposalSummary(proposal),
+    portalUrl: portalRequestUrl(await siteUrl(), config, requestKey),
+    // Exactly what reached the client, so nobody (Scope Broker included) has to describe it from memory.
+    clientSees: { comment: commentText, options: proposal.clientOptions.map((c) => ({ title: c.title, detail: c.detail, price: c.priceLine })) },
+  };
 }
 
 export async function proposalStatus(config, requestKey) {
