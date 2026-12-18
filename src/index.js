@@ -14,7 +14,8 @@ import {
 } from './lib/onboarding';
 import { runSampleStep, sampleStatus, removeSample, resetSample } from './lib/sample';
 import { jira, route } from './lib/http';
-import { tradesForProject, evaluateForProject, canBrowseProject } from './lib/trades';
+import { tradesForProject, evaluateForProject, canBrowseProject, loadPlan } from './lib/trades';
+import { affectedBy } from './lib/graph';
 import { listRequests, getRequest, rememberDraft, sendProposal, proposalStatus, applyAnyway } from './lib/proposals';
 import { getClientView, approveOption, declineOptions } from './lib/client';
 
@@ -169,6 +170,16 @@ resolver.define(
       await rememberDraft(payload.requestKey, result.request);
     }
     return result;
+  }),
+);
+
+resolver.define(
+  'board.affected',
+  boardOnly(async ({ payload, projectKey, context }) => {
+    const { items } = await loadPlan(projectKey);
+    // cloudId for the work item ARIs: from the context, or from installContext (ari:cloud:jira::site/<cloudId>).
+    const cloudId = context.cloudId || /site\/([^/]+)/.exec(context.installContext || '')?.[1];
+    return affectedBy({ items, keys: (payload.keys || []).slice(0, 20), accountId: context.accountId, cloudId });
   }),
 );
 

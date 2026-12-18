@@ -213,6 +213,11 @@ permissions:
     write:page:confluence: {}
     # Reset the sample: remove change agreements written during a demo run
     delete:page:confluence: {}
+    # Teamwork Graph (F9): work item links and the people assigned around a trade
+    read:graph:issue:jira:
+      allowImpersonation: true
+    read:graph:user:atlassian:
+      allowImpersonation: true
     storage:app: {}
 
 app:

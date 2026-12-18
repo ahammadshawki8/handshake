@@ -23,6 +23,21 @@ async function mark(s, step, patch = {}) {
 
 const adf = (text) => ({ type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
 
+// Give the sample tasks real owners, so "who is affected" has people to show (F9). Uses people who can be assigned
+// in the project, skipping bots and the admin; with nobody else on the site, everything goes to the admin.
+async function assignPeople(s, adminId) {
+  const users = await jira.app(route`/rest/api/3/user/assignable/search?project=${s.projectKey}&maxResults=50`);
+  const humans = (users || []).filter((u) => u.accountType === 'atlassian' && u.active && u.accountId !== adminId && !/bot|bitbucket/i.test(u.displayName));
+  const pick = (i) => humans[i]?.accountId || adminId;
+  const byRole = { lead: adminId, design: pick(0), dev: pick(1), content: pick(2) };
+  for (const t of TASKS) {
+    const want = byRole[t.role] || adminId;
+    if (!want) continue;
+    await jira.app(route`/rest/api/3/issue/${s.issues[t.id]}/assignee`, { method: 'PUT', body: { accountId: want } });
+  }
+  return byRole;
+}
+
 const STEP_RUNNERS = {
   async project(s, { accountId }) {
     const key = await freeProjectKey(SAMPLE.projectKeyStem);
@@ -68,7 +83,7 @@ const STEP_RUNNERS = {
     return { issues, versions };
   },
 
-  async links(s) {
+  async links(s, { accountId }) {
     for (const [blocker, blocked] of LINKS) {
       // Verified on the dev site after the first run: see the dependency check in the progress log.
       await jira.app(route`/rest/api/3/issueLink`, {
@@ -82,7 +97,7 @@ const STEP_RUNNERS = {
       const target = transitions.find((tr) => tr.to?.statusCategory?.key === t.status);
       if (target) await jira.app(route`/rest/api/3/issue/${key}/transitions`, { method: 'POST', body: { transition: { id: target.id } } });
     }
-    return {};
+    return { owners: await assignPeople(s, accountId) };
   },
 
   async contract(s) {
@@ -232,6 +247,9 @@ export async function resetSample({ accountId }) {
     const to = await resolveRequest(r.key).catch(() => null);
     if (to) done.push(`${r.key} closed (${to})`);
   }
+
+  await assignPeople(s, accountId);
+  done.push('owners assigned');
 
   await lockBaseline(config, { lockedBy: accountId });
   const fresh = await STEP_RUNNERS.request(s);

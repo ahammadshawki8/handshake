@@ -12,6 +12,9 @@ import { getClientView, approveOption } from './lib/client';
 import { getCurrentProposal, saveProposal, getDealForRequest } from './lib/store';
 import { enqueueDeal } from './lib/deals';
 import * as actions from './actions';
+import api from '@forge/api';
+import { affectedBy } from './lib/graph';
+import { loadPlan } from './lib/trades';
 import { jira, route } from './lib/http';
 
 async function throwaway(config, summary) {
@@ -128,6 +131,18 @@ export async function run(req) {
       if (!fn) return reply(400, { error: 'unknown action function' });
       const payload = { projectKey: q(req, 'project'), requestSummary: q(req, 'summary'), estimateHours: q(req, 'hours'), issueKey: q(req, 'issue'), requestKey: q(req, 'request') };
       return reply(200, await fn(payload, { accountId: q(req, 'accountId') }));
+    }
+    if (action === 'twg') {
+      const query = q(req, 'query') || 'query hs($id: ID!) { jiraWorkItemHierarchy(id: $id, kinds: [BLOCKED_BY, BLOCKS]) { edges { node { __typename ... on JiraWorkItem { id title } } } } }';
+      const vars = JSON.parse(q(req, 'vars') || '{}');
+      const who = q(req, 'accountId');
+      const client = who ? api.asUser(who) : api.asApp();
+      const res = await client.requestTeamworkGraph(query, vars);
+      return reply(200, { status: res.status, body: await res.json().catch(() => null) });
+    }
+    if (action === 'affected') {
+      const { items } = await loadPlan(q(req, 'project'));
+      return reply(200, await affectedBy({ items, keys: (q(req, 'keys') || '').split(','), accountId: q(req, 'accountId'), cloudId: q(req, 'cloud') }));
     }
     if (action === 'status') return reply(200, await sampleStatus());
     if (action === 'step') return reply(200, await runSampleStep(q(req, 'step'), { accountId: q(req, 'accountId') }));

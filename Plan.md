@@ -328,7 +328,7 @@ What the judges told us (Adam Moore, Forge Group PM, build session at 27:30):
 
 **P1: bonus prizes**
 - [x] F8 Scope Broker Rovo agent + 4 actions (prompt in a resource file). Verified in Rovo chat on 19 Dec: clause 4.2 quoted, estimate asked for, options sent for NWBCR-7.
-- [ ] F9 Teamwork Graph curated query (dependencies + owners) shown on option cards
+- [ ] F9 Teamwork Graph curated query (dependencies + owners) shown on option cards. Built and verified through the self-test; waiting for a browser check.
 - [ ] F13 issue panel
 
 **P2: nice to have**
@@ -431,7 +431,7 @@ The person receiving starts by reading Plan.md top to bottom and running the gol
 |---|---|
 | Portal custom panel module limits (customer context, actions) | Client picks the option with a portal form field (select list) plus native approval; the panel only displays options |
 | Approval event not delivered as expected | Trigger on status transition of the change request to Approved; idempotent executor |
-| Teamwork Graph returns empty data on judges' sites | Solver uses Jira issue links directly; option cards hide the avatars; still show the graph query in the video from our site |
+| Teamwork Graph returns empty data on judges' sites | Solver uses Jira issue links directly; option cards fall back to Jira assignees and say "via Jira"; still show the graph query in the video from our site |
 | rovo:mcp bug with Jira + Confluence install | Apply the workaround from thread 103670; otherwise demo MCP on the dev site and document it |
 | Confluence write fails on the judges' site (Jira-only install) | Make Confluence optional; write the annex as a Jira comment + attachment instead |
 | Time overrun in Phase 2 | Follow the cut list; Shawki's 30-hour window is protected |
@@ -489,6 +489,7 @@ Phase 1 done. **Baton is with Ashfaq (Phase 2).** Start at section 11, Phase 2, 
 - **Tests:**
   - `npm test`: unit tests (solver, hash, sample data).
   - `npm run test:integration`: runs the real sample setup against the dev site through shims for `@forge/api` (API token from forge.env) and `@forge/kvs` (in memory), checks the result, then deletes it permanently. Uses HST* keys so it never touches the real sample. In Git Bash set `MSYS_NO_PATHCONV=1`.
+- **Teamwork Graph (F9, tested 19 Dec):** API tokens are refused by the TWG endpoint, so test it through the app (self-test `twg` and `affected`). Offline impersonation works for the graph scopes. Operation names must look like `company_operation` (we use `handshake_*`). The curated `jiraWorkItemHierarchy` works with `kinds: [BLOCKS]`; `BLOCKED_BY` and `LINKED` returned "In evaluation not implemented yet", and even BLOCKS returns that error on about 3 calls in 4, with correct data when it answers. Hence 8 retries plus a 15 minute cache of the last good answer. `JiraWorkItem` fields: id, key, summary, assignee (AtlassianUser: accountId, name, email; no picture), status { name }.
 - **Who approves when:** Send to client adds the client approver as a request *participant* (they get the email and can open the request) and leaves the Approvers field empty, so JSM shows no Approve button of its own. The tap in the Handshake panel puts the approver on the approval, waits until JSM lists them, and records the approval as them. This is because during testing the client used JSM's own button, which approves without choosing an option (the executor holds that case as "no-choice").
 - **Offline impersonation for the client's approval:** `write:servicedesk-request` has `allowImpersonation: true`, so the portal panel records the native approval with `api.asUser(context.accountId)` and no consent prompt. Forge only allows impersonating users who have access to the app: before distribution that means app contributors only (fine for the sample, where the admin plays Olivia); after sharing the install link, everyone on the site.
 - **Acting as the app, not the user:** setup calls Atlassian APIs `asApp`. With `asUser` the admin page looped on "User consent was required again after consenting" (the token service returned 401 after consent). Acting as the app also means admins and judges never see a consent prompt. Every setup resolver first checks `moduleKey` is the admin page and that the caller has the Jira ADMINISTER permission.
@@ -582,3 +583,10 @@ Phase 1 done. **Baton is with Ashfaq (Phase 2).** Start at section 11, Phase 2, 
   - Works: restated the request (English and French, from Sam's description), quoted clause 4.2 word for word, asked for the estimate, sent the options for NWBCR-7 (proposal 1, approval pending).
   - Found: after sending, the agent invented "the wording sent to the client" (its own text, using the internal word "scope"). Fixed: `sendProposal` returns `clientSees` (the exact comment and client option lines) and the prompt forbids describing the sent text any other way. Client drafts written by the agent must avoid scope, estimate and baseline and are labelled as drafts.
   - Video note: show the agent's send answer only after this fix.
+- **2026-12-19 (Ashfaq), F9 Teamwork Graph.**
+  - `src/lib/graph.js`: for every task an option would move, the curated `jiraWorkItemHierarchy(kinds: [BLOCKS])` query, as the viewer (offline impersonation, scopes `read:graph:issue:jira`, `read:graph:user:atlassian`), returns the work it blocks in any project and who owns it. Per-task fallback to Jira assignees; retries and cache because the preview service is flaky. Resolver `board.affected`.
+  - Trade Board: option cards show "Affects" with avatars and a reason per person ("Online checkout (NWB-7) depends on Payment form") and "via Teamwork Graph" or "via Jira"; the blocked-swap box names who would be held up. Cards render first; people load after.
+  - Sample tasks now have owners (designer, developer, content from the people who can be assigned in the project; lead tasks and the no-one-else case go to the admin); Reset the sample assigns them on existing samples. On our site: Kevin Campbell (content), Max Taylor (dev).
+  - Not done: feeding graph edges into the solver. The graph's BLOCKS edges are the same Jira links the solver already reads, so it would add nothing but flakiness; the graph's value here is people and cross-project reach.
+  - Verified through the self-test: three runs, Payment form blocks Online checkout (Max Taylor), Online checkout blocks Launch and QA (Ashfaq), Blog and Newsletter block nothing, almost all answers from the graph. Fresh request: NWBCR-8.
+  - Next: Ashfaq checks the cards in the browser; then F13 issue panel.

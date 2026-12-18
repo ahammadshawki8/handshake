@@ -24,6 +24,7 @@ export function toItem(issue, optionalLabel = OPTIONAL_LABEL) {
   const f = issue.fields || {};
   return {
     key: issue.key,
+    id: issue.id, // numeric issue id, for Teamwork Graph ARIs (not part of the plan hash)
     summary: f.summary || '',
     estimateH: hours(f.timeoriginalestimate),
     status: f.status?.name || '',

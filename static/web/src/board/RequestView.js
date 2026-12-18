@@ -143,6 +143,7 @@ export default function RequestView({ requestKey, projectKey, onChanged }) {
   const [trades, setTrades] = useState(null);
   const [selected, setSelected] = useState(null);
   const [custom, setCustom] = useState({ keys: [], result: null });
+  const [affected, setAffected] = useState(null);
   const [busy, setBusy] = useState(null);
   const lastStatus = useRef(null);
 
@@ -159,7 +160,12 @@ export default function RequestView({ requestKey, projectKey, onChanged }) {
       setSelected(null);
       setCustom({ keys: [], result: null });
       try {
-        setTrades(await call('board.findTrades', { requestKey, summary, estimateH: Number(estimateH) }));
+        const t = await call('board.findTrades', { requestKey, summary, estimateH: Number(estimateH) });
+        setTrades(t);
+        setAffected(null);
+        const keys = [...new Set([...t.options.flatMap((o) => o.swapped.map((s) => s.key)), ...t.blocked.map((b) => b.key)])];
+        // Who is affected comes from Teamwork Graph and can take a few seconds; the options show first.
+        if (keys.length) call('board.affected', { keys }).then(setAffected).catch(() => setAffected({ source: 'jira', byKey: {}, people: {} }));
       } catch (e) {
         setError(e.message);
       } finally {
@@ -348,7 +354,7 @@ export default function RequestView({ requestKey, projectKey, onChanged }) {
           </div>
           <div className="options">
             {trades.options.map((o) => (
-              <OptionCard key={o.id} option={o} selected={!custom.result?.ok && selected === o.id} onSelect={() => { setCustom({ keys: [], result: null }); setSelected(o.id); }} />
+              <OptionCard key={o.id} option={o} affected={affected} selected={!custom.result?.ok && selected === o.id} onSelect={() => { setCustom({ keys: [], result: null }); setSelected(o.id); }} />
             ))}
           </div>
 
@@ -378,11 +384,20 @@ export default function RequestView({ requestKey, projectKey, onChanged }) {
                   <ul>
                     {custom.result.blocked.flatMap((b) => b.reasons.map((r) => <li key={b.key + r.text}>{r.text}</li>))}
                   </ul>
+                  {custom.result.blocked.some((b) => affected?.byKey?.[b.key]?.downstream?.length) && (
+                    <p className="blocked-people">
+                      Moving it would hold up{' '}
+                      {custom.result.blocked
+                        .flatMap((b) => (affected.byKey[b.key]?.downstream || []).map((d) => `${d.assignee?.displayName || 'nobody yet'} on ${d.summary}`))
+                        .join(', ')}
+                      {affected.byKey[custom.result.blocked[0].key]?.source === 'teamwork-graph' ? ' (Teamwork Graph).' : '.'}
+                    </p>
+                  )}
                 </div>
               )}
               {custom.result?.ok && (
                 <div className="custom-ok">
-                  <OptionCard option={custom.result.option} selected onSelect={() => {}} />
+                  <OptionCard option={custom.result.option} affected={affected} selected onSelect={() => {}} />
                   {custom.result.pulledIn.length > 0 && <p className="note">Also moves {custom.result.pulledIn.map((p) => p.summary).join(', ')}, which depend on your pick.</p>}
                 </div>
               )}

@@ -251,3 +251,9 @@ label.field { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color:
 @media (prefers-reduced-motion: no-preference) { .flash { animation: hs-flash 1800ms ease-out 1; } }
 @keyframes hs-flash { 0% { box-shadow: 0 0 0 3px var(--hs-agreed-bold); } 100% { box-shadow: 0 0 0 0 transparent; } }
 .cv-applied { padding: 12px 14px; border-radius: 10px; background: var(--hs-agreed-bg); color: var(--hs-agreed) !important; font-weight: 600; }
+
+/* Who is affected (F9) */
+.option-people { align-items: center; flex-wrap: wrap; }
+.option-people-label { font-size: 12px; color: var(--hs-subtle); margin-right: 2px; }
+.option-people-src { font-size: 11px; color: var(--hs-subtlest); margin-left: 4px; }
+.blocked-people { margin: 6px 0 0; color: var(--hs-text); font-size: 13px; }
