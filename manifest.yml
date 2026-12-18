@@ -1,0 +1,187 @@
+modules:
+  # Agency side: the Trade Board on every Jira project
+  jira:projectPage:
+    - key: handshake-trade-board
+      resource: web
+      resolver:
+        function: resolver
+      title: Handshake
+
+  # Per-task scope status (in baseline, swapped, deferred)
+  jira:issuePanel:
+    - key: handshake-scope-panel
+      resource: web
+      resolver:
+        function: resolver
+      title: Handshake scope
+      icon: resource:web;icon.svg
+
+  # Setup, sample data, rate and settings
+  jira:adminPage:
+    - key: handshake-admin
+      resource: web
+      resolver:
+        function: resolver
+      title: Handshake setup
+
+  # Client side: client-safe options on the customer portal request
+  jiraServiceManagement:portalRequestDetail:
+    - key: handshake-client-view
+      resource: web
+      resolver:
+        function: resolver
+      title: Scope options
+
+  # Approval and status changes on change requests
+  trigger:
+    - key: handshake-issue-events
+      function: on-issue-event
+      events:
+        - avi:jira:updated:issue
+      filter:
+        ignoreSelf: true
+
+  # Async deal execution (idempotent)
+  consumer:
+    - key: handshake-deal-consumer
+      queue: handshake-deals
+      function: apply-deal
+
+  # Rovo agent "Scope Broker" and its reusable actions
+  rovo:agent:
+    - key: scope-broker
+      name: Scope Broker
+      description: Turns a client's change request into fair scope trades for fixed-price projects.
+      prompt: resource:prompts;scope-broker.txt
+      conversationStarters:
+        - What can we trade for the client's new request?
+        - Show the approved scope baseline for this project
+      actions:
+        - get-scope-baseline
+        - find-trades
+        - explain-trade
+        - create-change-request
+
+  action:
+    - key: get-scope-baseline
+      name: Get scope baseline
+      function: fn-get-baseline
+      actionVerb: GET
+      description: Returns the approved scope baseline of a Jira project, with estimates, status and dependencies.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The key of the Jira project, for example NWB.
+    - key: find-trades
+      name: Find trades
+      function: fn-find-trades
+      actionVerb: GET
+      description: Finds valid pay, swap, defer and mixed options for a new scope request on a fixed-price project.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The key of the Jira project.
+        requestSummary:
+          title: Request summary
+          type: string
+          required: true
+          description: A short description of what the client asked for.
+        estimateHours:
+          title: Estimate in hours
+          type: number
+          required: true
+          description: The manager-confirmed estimate for the new request.
+    - key: explain-trade
+      name: Explain trade
+      function: fn-explain-trade
+      actionVerb: GET
+      description: Explains why a scope item can or cannot be swapped out, including the dependency chain.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The key of the Jira project.
+        issueKey:
+          title: Work item key
+          type: string
+          required: true
+          description: The Jira work item to check.
+    - key: create-change-request
+      name: Create change request
+      function: fn-create-request
+      actionVerb: CREATE
+      description: Creates a change request proposal with trade options for the client to approve.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The key of the Jira project.
+        requestSummary:
+          title: Request summary
+          type: string
+          required: true
+          description: A short description of what the client asked for.
+        estimateHours:
+          title: Estimate in hours
+          type: number
+          required: true
+          description: The manager-confirmed estimate for the new request.
+
+  # The same actions for Claude Code, Cursor and other MCP clients
+  rovo:mcp:
+    - key: handshake-mcp
+      name: Handshake
+      tools:
+        - get-scope-baseline
+        - find-trades
+        - explain-trade
+        - create-change-request
+
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: on-issue-event
+      handler: events.onIssueEvent
+    - key: apply-deal
+      handler: events.applyDeal
+    - key: fn-get-baseline
+      handler: actions.getScopeBaseline
+    - key: fn-find-trades
+      handler: actions.findTrades
+    - key: fn-explain-trade
+      handler: actions.explainTrade
+    - key: fn-create-request
+      handler: actions.createChangeRequest
+
+resources:
+  - key: web
+    path: static/web/build
+  - key: prompts
+    path: prompts
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - storage:app
+
+app:
+  runtime:
+    name: nodejs26.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/99f8fea9-aee2-4059-a13d-9694d828b2a7
+  rovo:
+    tag: scope
+    description: Fair scope trades for fixed-price client projects
+    keywords:
+      - scope
+      - agency
+      - trade
