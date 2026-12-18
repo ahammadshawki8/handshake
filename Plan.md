@@ -295,10 +295,11 @@ What the judges told us (Adam Moore, Forge Group PM, build session at 27:30):
 - [x] Create private repo, invite ashfaqstu
 - [x] Write Plan.md
 - [ ] Ashfaq accepts the repo invite
-- [ ] `forge create` the app scaffold (UI Kit or Custom UI + React), manifest with stubbed modules, first deploy
-- [ ] `forge site provision` dev site (Rovo-enabled Codegeist site); JSM and Confluence available
-- [ ] README stub, MIT licence, .gitignore
-- [ ] Handover 1 note in the progress log
+- [ ] Ashfaq added as Admin contributor on the Forge app (blocked: ashfaqulhasan9@gmail.com needs an Atlassian account first)
+- [x] `forge create` the app scaffold (Custom UI + React), manifest with stubbed modules, first deploy
+- [x] Dev site ready: https://one-atlas-l9q7i.atlassian.net (Codegeist demo site, expires 2027-03-18)
+- [x] README stub, MIT licence, .gitignore
+- [x] Handover 1 note in the progress log
 
 ### Phase 2: Ashfaq (build), in this order
 
@@ -425,7 +426,49 @@ The person receiving starts by reading Plan.md top to bottom and running the gol
 
 ## 16. Current status
 
-Phase 1 (Shawki): Plan.md written, repo created, Ashfaq invited. Next: Forge scaffold and dev site.
+Phase 1 done. **Baton is with Ashfaq (Phase 2).** Start at section 11, Phase 2, F1.
+
+### App facts
+
+- **App ID:** `99f8fea9-aee2-4059-a13d-9694d828b2a7`
+- **Developer Space:** DoNotMiss (owner: Shawki)
+- **Shawki's dev site:** https://one-atlas-l9q7i.atlassian.net, with the development environment installed in Jira
+- **Ashfaq's setup:**
+  - Run `forge site provision` with his own account to get his own Rovo-enabled demo site.
+  - Once added as a contributor, deploy to his own development environment and install there.
+
+### Repo layout
+
+- `manifest.yml`: all planned modules, stubbed.
+- One Custom UI app, `static/web`, serves every surface and routes on `context.moduleKey`:
+  - `handshake-trade-board`
+  - `handshake-scope-panel`
+  - `handshake-admin`
+  - `handshake-client-view`
+- Backend:
+  - `src/index.js`: resolvers
+  - `src/events.js`: issue trigger + queue consumer
+  - `src/actions.js`: Rovo and MCP actions
+- Agent prompt: `prompts/scope-broker.txt`.
+
+### Toolchain notes (these cost us time; do not repeat)
+
+- **Versions:** Forge CLI 16.2 needs Node 24.22 or newer.
+- **UI build:**
+  ```
+  cd static/web && npm install && npm run build
+  ```
+  `.npmrc` sets `legacy-peer-deps=true` because of a react-scripts peer conflict with TypeScript.
+- **Deploy and install:**
+  ```
+  forge lint
+  forge deploy -e development --non-interactive
+  forge install -e development --site <site> --product jira --non-interactive
+  ```
+  Run `forge install --upgrade` after a scope change.
+- **Function keys** must be 23 characters or fewer, hence the `fn-` action function names.
+- **Login:** if `forge whoami` says not logged in after `forge login` (seen on Windows when the CLI runs from a sandboxed tool), set the user environment variables `FORGE_EMAIL` and `FORGE_API_TOKEN` instead.
+- **Confluence and JSM:** not installed yet. Add the product context and scopes when building F1 and F7, then run `forge install --upgrade`.
 
 ## 17. Progress log
 
@@ -434,3 +477,16 @@ Phase 1 (Shawki): Plan.md written, repo created, Ashfaq invited. Next: Forge sca
   - Private repo created and ashfaqstu invited.
   - Plan.md written.
   - Next: Forge scaffold (section 11, Phase 1).
+- **2026-12-18 (Shawki), Handover 1 to Ashfaq.**
+  - **Done:**
+    - Forge CLI 16.2 installed; Node upgraded to 24.22.3.
+    - App `handshake` created in Developer Space DoNotMiss.
+    - Manifest covers: projectPage, issuePanel, adminPage, JSM portalRequestDetail, trigger, queue consumer, rovo:agent Scope Broker with 4 actions, rovo:mcp, and app.rovo metadata.
+    - The UI shell routes per module.
+    - `forge lint` is clean.
+    - Deployed to development and installed in Jira on one-atlas-l9q7i. The deploy reported the app as eligible for Runs on Atlassian.
+  - **Known gaps:**
+    - Everything is a stub.
+    - Confluence and JSM are not yet installed.
+    - Ashfaq is not yet a Forge contributor: he needs an Atlassian account for ashfaqulhasan9@gmail.com, then Shawki adds him as Admin at developer.atlassian.com/console/myapps/99f8fea9-aee2-4059-a13d-9694d828b2a7/manage/contributors.
+  - **Next:** Phase 2, F1 setup + sample data.
