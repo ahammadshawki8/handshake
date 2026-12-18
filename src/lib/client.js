@@ -1,5 +1,7 @@
 import { jira, route } from './http';
-import { listConfigs, getCurrentProposal, saveProposal } from './store';
+import { getCurrentProposal, saveProposal, configForRequest, getDealForRequest } from './store';
+import { joinNames } from './solver';
+import { enqueueDeal } from './deals';
 import { loadPlan } from './trades';
 import { planHash } from './scope-model';
 import { describePlanChanges, internalOptionFor } from './proposal-model';
@@ -8,16 +10,19 @@ import { approversFieldId } from './proposals';
 // The client side (Plan.md F5) and the stale-proof approval (F6).
 // Everything returned from here reaches a client: only the client-safe copy, never hours, rates or keys.
 
-// Which connected project owns this portal request? Matched by the desk's project key.
-export async function configForRequest(requestKey) {
-  const prefix = String(requestKey || '').replace(/-\d+$/, '');
-  const configs = await listConfigs();
-  return configs.find((c) => c.desk?.projectKey === prefix) || null;
-}
 
 const names = (people) => people.map((p) => p.displayName).join(' or ');
 
-function clientView({ config, proposal, accountId, notice = null }) {
+// The applied change in the client's words: task names only, no keys or hours.
+function appliedText(deal) {
+  if (deal?.status !== 'applied') return null;
+  const added = deal.changes.filter((x) => x.type === 'added');
+  const moved = deal.changes.filter((x) => x.type === 'moved').map((x) => x.summary);
+  const first = added.map((a) => (a.deferred ? `${a.summary} is planned for phase 2.` : `${a.summary} is in your plan.`)).join(' ');
+  return `${first}${moved.length ? ` ${joinNames(moved)} moved to phase 2.` : ''}`.trim();
+}
+
+function clientView({ config, proposal, accountId, notice = null, deal = null }) {
   const approvers = (config.approvers || []).filter((a) => (proposal?.approverIds || config.approvers.map((x) => x.accountId)).includes(a.accountId));
   const base = { handshake: true, approverNames: names(approvers), price: config.price, notice };
   if (!proposal) return { ...base, state: 'preparing' };
@@ -30,6 +35,7 @@ function clientView({ config, proposal, accountId, notice = null }) {
     chosenOptionId: proposal.chosenOptionId || null,
     canChoose: proposal.status === 'sent' && (proposal.approverIds || []).includes(accountId),
     decidedAt: proposal.decidedAt || null,
+    applied: appliedText(deal),
   };
 }
 
@@ -68,14 +74,20 @@ export async function getClientView({ requestKey, accountId }) {
     proposal = check.proposal;
     if (!check.fresh) notice = 'stale';
   }
-  return clientView({ config, proposal, accountId, notice });
+  const deal = proposal?.status === 'approved' ? await getDealForRequest(requestKey) : null;
+  return clientView({ config, proposal, accountId, notice, deal });
 }
 
-async function pendingApprovalId(requestKey) {
-  const res = await jira.app(route`/rest/servicedeskapi/request/${requestKey}/approval`);
-  const pending = (res.values || []).find((a) => a.finalDecision === 'pending');
-  if (!pending) throw new Error('There is no approval waiting on this request.');
-  return pending.id;
+// Put the approver on the native approval and wait until JSM lists them (it updates within a few seconds).
+async function seatApprover(requestKey, accountId) {
+  await jira.app(route`/rest/api/3/issue/${requestKey}`, { method: 'PUT', body: { fields: { [await approversFieldId()]: [{ accountId }] } } });
+  for (let i = 0; i < 12; i += 1) {
+    const res = await jira.app(route`/rest/servicedeskapi/request/${requestKey}/approval`);
+    const pending = (res.values || []).find((a) => a.finalDecision === 'pending');
+    if (pending && (pending.approvers || []).some((a) => a.approver?.accountId === accountId)) return pending.id;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error('Jira did not add you to the approval in time. Please try again.');
 }
 
 async function guard({ requestKey, accountId }) {
@@ -104,17 +116,23 @@ export async function approveOption({ requestKey, accountId, optionId }) {
   const check = await checkFresh(config, proposal, who);
   if (!check.fresh) return clientView({ config, proposal: check.proposal, accountId, notice: 'stale' });
 
-  const approvalId = await pendingApprovalId(requestKey);
   const chosen = { ...proposal, chosenOptionId: optionId, chosenAt: new Date().toISOString(), chosenBy: accountId };
   await saveProposal(chosen); // the executor (F7) reads the choice when the approval event arrives
+  const unseat = () => jira.app(route`/rest/api/3/issue/${requestKey}`, { method: 'PUT', body: { fields: { [fieldId]: [] } } });
+  const fieldId = await approversFieldId();
+  let approvalId;
   try {
+    approvalId = await seatApprover(requestKey, accountId);
     await jira.as(accountId)(route`/rest/servicedeskapi/request/${requestKey}/approval/${approvalId}`, { method: 'POST', body: { decision: 'approve' } });
   } catch (e) {
     await saveProposal({ ...proposal });
+    await unseat().catch(() => {});
     throw new Error(`Jira did not accept the approval: ${e.message}`);
   }
-  const approved = { ...chosen, status: 'approved', decidedAt: new Date().toISOString() };
+  const approved = { ...chosen, status: 'approved', decidedAt: new Date().toISOString(), approvalId: String(approvalId) };
   await saveProposal(approved);
+  // Apply the deal now; the issue trigger also enqueues it, and the executor runs once per approval id.
+  await enqueueDeal({ requestKey, approvalId, source: 'portal' });
   const picked = proposal.clientOptions.find((c) => c.id === optionId);
   await comment(requestKey, `${who} approved: ${picked.title}. ${picked.priceLine} Your agency is updating the plan and the contract.`, true);
   return clientView({ config, proposal: approved, accountId });
@@ -124,7 +142,7 @@ export async function approveOption({ requestKey, accountId, optionId }) {
 export async function declineOptions({ requestKey, accountId, note }) {
   const { config, proposal, who } = await guard({ requestKey, accountId });
   if (proposal.status !== 'sent') return clientView({ config, proposal, accountId });
-  const approvalId = await pendingApprovalId(requestKey);
+  const approvalId = await seatApprover(requestKey, accountId);
   await jira.as(accountId)(route`/rest/servicedeskapi/request/${requestKey}/approval/${approvalId}`, { method: 'POST', body: { decision: 'decline' } });
   const text = String(note || '').trim().slice(0, 1000);
   const declined = { ...proposal, status: 'declined', decidedAt: new Date().toISOString(), declineNote: text };

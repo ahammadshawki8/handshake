@@ -1,5 +1,6 @@
 import { jira, route } from './http';
-import { getDraft, saveDraft, getCurrentProposal, saveProposal, getMeta, saveMeta } from './store';
+import { getDraft, saveDraft, getCurrentProposal, saveProposal, getMeta, saveMeta, getDealForRequest } from './store';
+import { dealSummary, enqueueDeal } from './deals';
 import { tradesForProject } from './trades';
 import { clientOptions } from './proposal-model';
 import { siteUrl } from './onboarding';
@@ -64,7 +65,7 @@ export async function getRequest(config, requestKey) {
   assertDeskRequest(config, requestKey);
   const fieldList = REQUEST_FIELDS.join(',');
   const issue = await jira.app(route`/rest/api/3/issue/${requestKey}?fields=${fieldList}`);
-  const [draft, proposal, base] = await Promise.all([getDraft(requestKey), getCurrentProposal(requestKey), siteUrl()]);
+  const [draft, proposal, base, deal] = await Promise.all([getDraft(requestKey), getCurrentProposal(requestKey), siteUrl(), getDealForRequest(requestKey)]);
   return {
     key: issue.key,
     summary: issue.fields.summary,
@@ -74,6 +75,7 @@ export async function getRequest(config, requestKey) {
     status: issue.fields.status?.name,
     draft: draft || null,
     proposal: proposal ? { ...proposalSummary(proposal), options: proposal.options, clientOptions: proposal.clientOptions } : null,
+    deal: dealSummary(deal),
     portalUrl: portalRequestUrl(base, config, requestKey),
     approvers: config.approvers || [],
   };
@@ -122,11 +124,12 @@ export async function sendProposal({ config, requestKey, summary, estimateH, acc
     sentAt: now,
   };
 
+  // The approver joins the request as a participant, so they get the email and can open it, but is not put on the
+  // native approval yet: JSM would show its own Approve button, which approves without choosing an option.
+  // Their tap in the Handshake panel adds them to the approval and records it in one step (client.js).
   const fieldId = await approversFieldId();
-  await jira.app(route`/rest/api/3/issue/${requestKey}`, {
-    method: 'PUT',
-    body: { fields: { [fieldId]: proposal.approverIds.map((id) => ({ accountId: id })) } },
-  });
+  await jira.app(route`/rest/api/3/issue/${requestKey}`, { method: 'PUT', body: { fields: { [fieldId]: [] } } });
+  await jira.app(route`/rest/servicedeskapi/request/${requestKey}/participant`, { method: 'POST', body: { accountIds: proposal.approverIds } });
 
   const who = config.approvers.map((a) => a.displayName).join(' or ');
   const intro = previous ? 'We have updated your options' : `We have prepared ${proposal.options.length} options`;
@@ -148,5 +151,15 @@ export async function sendProposal({ config, requestKey, summary, estimateH, acc
 
 export async function proposalStatus(config, requestKey) {
   assertDeskRequest(config, requestKey);
-  return proposalSummary(await getCurrentProposal(requestKey));
+  const [proposal, deal] = await Promise.all([getCurrentProposal(requestKey), getDealForRequest(requestKey)]);
+  return proposal && { ...proposalSummary(proposal), deal: dealSummary(deal) };
+}
+
+// The PM reviewed a held deal (for example the plan moved after the approval) and applies it anyway.
+export async function applyAnyway(config, requestKey) {
+  assertDeskRequest(config, requestKey);
+  const deal = await getDealForRequest(requestKey);
+  if (!deal || deal.status !== 'held') throw new Error('There is no held deal on this request.');
+  await enqueueDeal({ requestKey, approvalId: deal.id, force: true, source: 'board' });
+  return { queued: true };
 }

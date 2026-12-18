@@ -159,7 +159,9 @@ modules:
     - key: on-issue-event
       handler: events.onIssueEvent
     - key: apply-deal
-      handler: events.applyDeal
+      handler: events.applyDealConsumer
+      # Jira, Confluence and the baseline in one run; well under the 900 s cap
+      timeoutSeconds: 120
     - key: fn-get-baseline
       handler: actions.getScopeBaseline
     - key: fn-find-trades
@@ -203,6 +205,8 @@ permissions:
     write:space:confluence: {}
     read:page:confluence: {}
     write:page:confluence: {}
+    # Reset the sample: remove change agreements written during a demo run
+    delete:page:confluence: {}
     storage:app: {}
 
 app:

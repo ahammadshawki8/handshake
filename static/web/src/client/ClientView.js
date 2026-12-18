@@ -57,7 +57,11 @@ export default function ClientView() {
         <h2>Agreed</h2>
         <p className="cv-big">{chosen?.title}</p>
         <p>{chosen?.priceLine}</p>
-        <p className="cv-soft">Your agency is updating the plan and your contract. You will see the signed change here.</p>
+        {view.applied ? (
+          <p className="cv-applied">{view.applied} The change is now part of your contract.</p>
+        ) : (
+          <p className="cv-soft">Your agency is updating the plan and your contract. Refresh in a moment to see the signed change.</p>
+        )}
       </div>
     );
   }

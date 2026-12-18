@@ -12,10 +12,10 @@ import {
   searchPages,
   linkContract,
 } from './lib/onboarding';
-import { runSampleStep, sampleStatus, removeSample } from './lib/sample';
+import { runSampleStep, sampleStatus, removeSample, resetSample } from './lib/sample';
 import { jira, route } from './lib/http';
 import { tradesForProject, evaluateForProject, canBrowseProject } from './lib/trades';
-import { listRequests, getRequest, rememberDraft, sendProposal, proposalStatus } from './lib/proposals';
+import { listRequests, getRequest, rememberDraft, sendProposal, proposalStatus, applyAnyway } from './lib/proposals';
 import { getClientView, approveOption, declineOptions } from './lib/client';
 
 const resolver = new Resolver();
@@ -181,6 +181,7 @@ resolver.define(
   ),
 );
 
+resolver.define('board.applyAnyway', boardOnly(async ({ payload, projectKey }) => applyAnyway(await boardConfig(projectKey), payload.requestKey)));
 resolver.define('board.proposal', boardOnly(async ({ payload, projectKey }) => proposalStatus(await boardConfig(projectKey), payload.requestKey)));
 
 // ---- Client view in the portal (F5, F6) ----
@@ -202,5 +203,6 @@ resolver.define('client.decline', clientOnly(({ requestKey, accountId, payload }
 resolver.define('sample.status', adminOnly(() => sampleStatus()));
 resolver.define('sample.step', adminOnly(({ payload, context }) => runSampleStep(payload.step, { accountId: context.accountId })));
 resolver.define('sample.remove', adminOnly(() => removeSample()));
+resolver.define('sample.reset', adminOnly(({ context }) => resetSample({ accountId: context.accountId })));
 
 export const handler = resolver.getDefinitions();

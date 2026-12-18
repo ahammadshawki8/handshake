@@ -173,6 +173,62 @@ export async function sampleStatus() {
   return { steps: STEPS, state: s || null, done: Boolean(s && STEPS.every((st) => s.steps[st.id])) };
 }
 
+// Reset the sample for another run of the journey (video takes, judges): remove work items added by deals, put every
+// task back in Phase 1 with its original status, delete change agreements in Confluence, re-lock the scope and
+// raise a fresh request from Sam. Old requests stay in the desk as history.
+export async function resetSample({ accountId }) {
+  const s = await getSample();
+  if (!s?.steps?.request) throw new Error('Create the sample first.');
+  const config = await getConfig(s.projectKey);
+  const done = [];
+
+  const added = await jira.app(route`/rest/api/3/search/jql`, {
+    method: 'POST',
+    body: { jql: `project = "${s.projectKey}" AND labels = "scope-added"`, fields: ['summary'], maxResults: 100 },
+  });
+  for (const i of added.issues || []) {
+    await jira.app(route`/rest/api/3/issue/${i.key}`, { method: 'DELETE' });
+    done.push(`removed ${i.key} ${i.fields.summary}`);
+  }
+
+  const versions = await jira.app(route`/rest/api/3/project/${s.projectKey}/versions`);
+  const phase1 = versions.find((v) => v.name === 'Phase 1');
+  for (const t of TASKS) {
+    const key = s.issues[t.id];
+    const issue = await jira.app(route`/rest/api/3/issue/${key}?fields=fixVersions,status,priority`);
+    if (phase1 && (issue.fields.fixVersions || []).map((v) => v.id).join() !== phase1.id) {
+      await jira.app(route`/rest/api/3/issue/${key}`, { method: 'PUT', body: { fields: { fixVersions: [{ id: phase1.id }] } } });
+      done.push(`${key} back to Phase 1`);
+    }
+    if (issue.fields.priority?.name !== t.priority) {
+      await jira.app(route`/rest/api/3/issue/${key}`, { method: 'PUT', body: { fields: { priority: { name: t.priority } } } });
+    }
+    const want = t.status || 'new';
+    if (issue.fields.status?.statusCategory?.key !== want) {
+      const { transitions } = await jira.app(route`/rest/api/3/issue/${key}/transitions`);
+      const target = transitions.find((tr) => tr.to?.statusCategory?.key === want);
+      if (target) {
+        await jira.app(route`/rest/api/3/issue/${key}/transitions`, { method: 'POST', body: { transition: { id: target.id } } });
+        done.push(`${key} back to ${target.to.name}`);
+      }
+    }
+  }
+
+  if (s.pageId) {
+    const children = await confluence.appRaw(route`/wiki/api/v2/pages/${s.pageId}/children?limit=50`, { allow: [404] });
+    for (const c of children.data?.results || []) {
+      await confluence.appRaw(route`/wiki/api/v2/pages/${c.id}`, { method: 'DELETE', allow: [404] });
+      done.push(`deleted page ${c.title}`);
+    }
+  }
+
+  await lockBaseline(config, { lockedBy: accountId });
+  const fresh = await STEP_RUNNERS.request(s);
+  await saveSample({ ...s, requestKey: fresh.requestKey, resets: (s.resets || 0) + 1 });
+  done.push(`new request ${fresh.requestKey}`);
+  return { done, requestKey: fresh.requestKey };
+}
+
 // Remove everything the sample created. Projects go to the Jira trash (restorable for 60 days),
 // the Confluence space to the Confluence trash. Sam stays as a portal customer: Jira has no API to delete customers.
 export async function removeSample() {

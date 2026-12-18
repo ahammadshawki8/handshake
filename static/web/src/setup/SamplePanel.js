@@ -16,6 +16,8 @@ export default function SamplePanel({ context, status, onChanged }) {
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [removed, setRemoved] = useState(null);
+  const [resetting, setResetting] = useState(false);
+  const [resetDone, setResetDone] = useState(null);
 
   const steps = status?.steps || [];
   const doneSteps = state?.steps || {};
@@ -55,6 +57,21 @@ export default function SamplePanel({ context, status, onChanged }) {
       setFailed({ step: 'remove', message: e.message });
     } finally {
       setRemoving(false);
+    }
+  }
+
+  async function reset() {
+    setResetting(true);
+    setFailed(null);
+    try {
+      const res = await call('sample.reset');
+      setResetDone(res);
+      setState((s) => ({ ...s, requestKey: res.requestKey }));
+      onChanged();
+    } catch (e) {
+      setFailed({ step: 'reset', message: e.message });
+    } finally {
+      setResetting(false);
     }
   }
 
@@ -116,6 +133,13 @@ export default function SamplePanel({ context, status, onChanged }) {
               </a>
             )}
           </div>
+          <div className="spread" style={{ marginTop: 12 }}>
+            <span className="note">Ran the journey already? Put the plan back and get a fresh request from Sam.</span>
+            <Button onClick={reset} isLoading={resetting}>
+              Reset the sample
+            </Button>
+          </div>
+          {resetDone && <p className="note">Reset: {resetDone.done.length} changes, new request {resetDone.requestKey}.</p>}
         </SectionMessage>
       )}
 

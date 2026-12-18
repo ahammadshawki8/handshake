@@ -1,7 +1,7 @@
 // Developer self-test (web trigger): runs setup steps as the app from the command line.
 // It answers only where the encrypted variable HS_SELFTEST_TOKEN is set (the `ashfaq` dev environment),
 // and only to a request carrying that token. Remove this module before distribution (Plan.md section 16).
-import { runSampleStep, sampleStatus, removeSample } from './lib/sample';
+import { runSampleStep, sampleStatus, removeSample, resetSample } from './lib/sample';
 import { listProjects, searchPages } from './lib/onboarding';
 import { isJiraAdmin } from './index';
 import { tradesForProject, evaluateForProject, canBrowseProject } from './lib/trades';
@@ -9,7 +9,8 @@ import { lockBaseline } from './lib/scope';
 import { getConfig } from './lib/store';
 import { sendProposal, approversFieldId } from './lib/proposals';
 import { getClientView, approveOption } from './lib/client';
-import { getCurrentProposal, saveProposal } from './lib/store';
+import { getCurrentProposal, saveProposal, getDealForRequest } from './lib/store';
+import { enqueueDeal } from './lib/deals';
 import { jira, route } from './lib/http';
 
 async function throwaway(config, summary) {
@@ -103,6 +104,24 @@ export async function run(req) {
     if (action === 'lock') return reply(200, await lockBaseline(await getConfig(q(req, 'project')), { lockedBy: q(req, 'accountId') }).then((b) => ({ version: b.version, hash: b.hash })));
     if (action === 'sendcheck') return reply(200, await sendCheck(q(req, 'project'), q(req, 'accountId')));
     if (action === 'clientcheck') return reply(200, await clientCheck(q(req, 'project'), q(req, 'accountId')));
+    if (action === 'inspect') {
+      const key = q(req, 'request');
+      const p = await getCurrentProposal(key);
+      const approvals = await jira.app(route`/rest/servicedeskapi/request/${key}/approval`);
+      return reply(200, {
+        proposal: p && { number: p.number, status: p.status, chosen: p.chosenOptionId, applied: p.applied || false, approvalId: p.approvalId || null, voidReason: p.voidReason || null },
+        jsm: (approvals.values || []).map((a) => ({ id: a.id, decision: a.finalDecision })),
+        deal: await getDealForRequest(key),
+      });
+    }
+    if (action === 'enqueue') return reply(200, await enqueueDeal({ requestKey: q(req, 'request'), approvalId: q(req, 'approval'), source: 'selftest' }).then(() => ({ queued: true })));
+    if (action === 'reset') return reply(200, await resetSample({ accountId: q(req, 'accountId') }));
+    if (action === 'send') {
+      const config = await getConfig(q(req, 'project'));
+      return reply(200, await sendProposal({ config, requestKey: q(req, 'request'), summary: q(req, 'summary'), estimateH: q(req, 'hours'), accountId: q(req, 'accountId') }));
+    }
+    if (action === 'approve') return reply(200, await approveOption({ requestKey: q(req, 'request'), accountId: q(req, 'accountId'), optionId: q(req, 'option') }));
+    if (action === 'clientview') return reply(200, await getClientView({ requestKey: q(req, 'request'), accountId: q(req, 'accountId') }));
     if (action === 'status') return reply(200, await sampleStatus());
     if (action === 'step') return reply(200, await runSampleStep(q(req, 'step'), { accountId: q(req, 'accountId') }));
     if (action === 'remove') return reply(200, await removeSample());

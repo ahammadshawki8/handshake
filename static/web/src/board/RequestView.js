@@ -14,7 +14,77 @@ import QrCode from './QrCode';
 
 const POLL_MS = 5000;
 
-function ProposalBanner({ request, onResend, busy }) {
+// After the client approves (F7): applying, applied with what changed, or held with the reason.
+function DealResult({ request, who, chosen, onApplyAnyway, busy }) {
+  const p = request.proposal;
+  const deal = request.deal;
+  const title = `${who} chose: ${chosen ? chosen.title : 'an option'}`;
+  if (deal?.status === 'held') {
+    return (
+      <SectionMessage appearance="warning" title={`${title}. Handshake held the deal`}>
+        <p>
+          {deal.holdReason === 'stale'
+            ? 'The plan changed between the approval and applying it, so nothing was changed. Check the plan, then apply anyway or send fresh options.'
+            : 'The request was approved in Jira without a choice in Handshake, so nothing was changed. Ask the client to choose in the portal, or send fresh options.'}
+        </p>
+        {deal.holdReason === 'stale' && (
+          <div style={{ marginTop: 8 }}>
+            <Button appearance="warning" onClick={onApplyAnyway} isLoading={busy}>
+              Apply anyway
+            </Button>
+          </div>
+        )}
+      </SectionMessage>
+    );
+  }
+  if (deal?.status !== 'applied') {
+    return (
+      <SectionMessage appearance="success" title={title}>
+        <div className="row">
+          <Spinner size="small" label="Applying" />
+          <span>Approved {ago(p.decidedAt)}. Updating the plan and writing the change agreement.</span>
+        </div>
+      </SectionMessage>
+    );
+  }
+  const added = deal.changes.filter((c) => c.type === 'added');
+  const moved = deal.changes.filter((c) => c.type === 'moved');
+  return (
+    <section className="deal" aria-label="Deal applied">
+      <div className="deal-head">
+        <Lozenge appearance="success">Agreed and applied</Lozenge>
+        <h3>{title}</h3>
+        <p className="subtle">Applied {ago(deal.appliedAt)}. The approved scope is now version {deal.baselineVersion}.</p>
+      </div>
+      <ul className="deal-changes">
+        {added.map((c) => (
+          <li key={c.key} className="flash">
+            <span className="deal-tag add">{c.deferred ? 'Planned for phase 2' : 'Added'}</span>
+            <span className="key">{c.key}</span> {c.summary}, {hrs(c.estimateH)}
+          </li>
+        ))}
+        {moved.map((c) => (
+          <li key={c.key} className="flash">
+            <span className="deal-tag move">Moved to phase 2</span>
+            <span className="key">{c.key}</span> {c.summary}, {hrs(c.estimateH)}
+          </li>
+        ))}
+      </ul>
+      <div className="links">
+        {deal.annex?.url && (
+          <a href={deal.annex.url} onClick={openNew(deal.annex.url)}>
+            Change agreement in Confluence
+          </a>
+        )}
+        <a href={request.portalUrl} onClick={openNew(request.portalUrl)}>
+          What the client sees
+        </a>
+      </div>
+    </section>
+  );
+}
+
+function ProposalBanner({ request, onResend, onApplyAnyway, busy }) {
   const p = request.proposal;
   if (!p) return null;
   const who = request.approvers.map((a) => a.displayName).join(' or ') || 'the client';
@@ -41,13 +111,7 @@ function ProposalBanner({ request, onResend, busy }) {
       </section>
     );
   }
-  if (p.status === 'approved') {
-    return (
-      <SectionMessage appearance="success" title={`${who} chose: ${chosen ? chosen.title : 'an option'}`}>
-        <p>Approved {ago(p.decidedAt)} in the client portal, as a native approval.</p>
-      </SectionMessage>
-    );
-  }
+  if (p.status === 'approved') return <DealResult request={request} who={who} chosen={chosen} onApplyAnyway={onApplyAnyway} busy={busy} />;
   if (p.status === 'void') {
     return (
       <SectionMessage appearance="warning" title="The plan changed while the client was deciding">
@@ -115,7 +179,7 @@ export default function RequestView({ requestKey, projectKey, onChanged }) {
         const draft = r.draft || r.proposal?.request;
         setName(draft?.summary || scopeName(r.summary));
         setHours(draft?.estimateH ? String(draft.estimateH) : '');
-        lastStatus.current = r.proposal?.status || null;
+        lastStatus.current = r.proposal ? `${r.proposal.status}/${r.deal?.status || ''}` : null;
         if (draft?.estimateH) find(draft.summary, draft.estimateH);
       })
       .catch((e) => alive && setError(e.message));
@@ -125,13 +189,19 @@ export default function RequestView({ requestKey, projectKey, onChanged }) {
   }, [load, find]);
 
   // While the client decides, check every few seconds; F7 replaces this with Forge Realtime.
+  const settled = (r) => {
+    const s = r?.proposal?.status;
+    return !(s === 'sent' || (s === 'approved' && !['applied', 'held'].includes(r?.deal?.status)));
+  };
+  const watching = request && !settled(request);
   useEffect(() => {
-    if (request?.proposal?.status !== 'sent') return undefined;
+    if (!watching) return undefined;
     const t = setInterval(async () => {
       try {
         const p = await call('board.proposal', { requestKey });
-        if (p && p.status !== lastStatus.current) {
-          lastStatus.current = p.status;
+        const now = p ? `${p.status}/${p.deal?.status || ''}` : null;
+        if (p && now !== lastStatus.current) {
+          lastStatus.current = now;
           const r = await load();
           if (p.status === 'void') find(r.proposal.request.summary, r.proposal.request.estimateH);
           onChanged();
@@ -141,7 +211,7 @@ export default function RequestView({ requestKey, projectKey, onChanged }) {
       }
     }, POLL_MS);
     return () => clearInterval(t);
-  }, [request?.proposal?.status, requestKey, load, find, onChanged]);
+  }, [watching, requestKey, load, find, onChanged]);
 
   async function toggleCustom(key) {
     const keys = custom.keys.includes(key) ? custom.keys.filter((k) => k !== key) : [...custom.keys, key];
@@ -163,8 +233,22 @@ export default function RequestView({ requestKey, projectKey, onChanged }) {
     try {
       await call('board.send', { requestKey, summary: trades.request.summary, estimateH: trades.request.estimateH });
       const r = await load();
-      lastStatus.current = r.proposal?.status;
+      lastStatus.current = r.proposal ? `${r.proposal.status}/${r.deal?.status || ''}` : null;
       onChanged();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function applyAnyway() {
+    setBusy('apply');
+    setError(null);
+    try {
+      await call('board.applyAnyway', { requestKey });
+      lastStatus.current = null;
+      await load();
     } catch (e) {
       setError(e.message);
     } finally {
@@ -217,7 +301,7 @@ export default function RequestView({ requestKey, projectKey, onChanged }) {
         {request.description && <blockquote className="quote">{request.description}</blockquote>}
       </header>
 
-      <ProposalBanner request={request} onResend={send} busy={busy === 'send'} />
+      <ProposalBanner request={request} onResend={send} onApplyAnyway={applyAnyway} busy={busy === 'send' || busy === 'apply'} />
 
       {!locked && (
         <section className="prepare" aria-label="Size the request">

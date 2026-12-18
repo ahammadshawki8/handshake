@@ -92,3 +92,42 @@ export async function saveProposal(proposal, { current = true } = {}) {
 
 export const getMeta = (name) => kvs.get(P.meta(name));
 export const saveMeta = (name, value) => kvs.set(P.meta(name), value);
+
+// ---- Deals (F7) and the ledger (F11) ----
+// Deal: { id = approval id (unique), approvalKey, requestKey, projectKey, proposalId, status: 'pending' | 'held' | 'applied',
+//         holdReason, steps: { [name]: value }, changes: [...], annex: { pageId, url } | null, createdAt, appliedAt }
+const D = {
+  deal: (approvalId) => `deal#${approvalId}`,
+  dealForRequest: (requestKey) => `deal-request#${requestKey}`,
+  ledger: (projectKey, at, id) => `ledger#${projectKey}#${at}#${id}`,
+};
+export const getDeal = (approvalId) => kvs.get(D.deal(approvalId));
+export async function saveDeal(deal) {
+  await kvs.set(D.deal(deal.id), deal);
+  await kvs.set(D.dealForRequest(deal.requestKey), deal.id);
+}
+export async function getDealForRequest(requestKey) {
+  const id = await kvs.get(D.dealForRequest(requestKey));
+  return id ? getDeal(id) : null;
+}
+// Append-only: one key per entry, never overwritten.
+export const appendLedger = (entry) => kvs.set(D.ledger(entry.projectKey, entry.at, entry.dealId), entry);
+export async function listLedger(projectKey) {
+  const out = [];
+  let cursor;
+  do {
+    let q = kvs.query().where('key', WhereConditions.beginsWith(`ledger#${projectKey}#`)).limit(50);
+    if (cursor) q = q.cursor(cursor);
+    const page = await q.getMany();
+    out.push(...page.results.map((r) => r.value));
+    cursor = page.nextCursor;
+  } while (cursor);
+  return out.sort((a, b) => b.at.localeCompare(a.at));
+}
+
+// Which connected project owns this client request? Matched by the desk's project key.
+export async function configForRequest(requestKey) {
+  const prefix = String(requestKey || '').replace(/-\d+$/, '');
+  const configs = await listConfigs();
+  return configs.find((c) => c.desk?.projectKey === prefix) || null;
+}

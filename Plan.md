@@ -321,10 +321,10 @@ What the judges told us (Adam Moore, Forge Group PM, build session at 27:30):
 - [x] F1 setup: use with my project + sample data + remove sample (admin page), idempotent re-run (Ashfaq confirmed the screens in the browser on 19 Dec)
 - [x] F2 baseline snapshot + plan hash (Jest: 11 unit tests)
 - [x] F3 solver + Jest tests (section 10): `src/lib/solver.js`, 20 solver tests; verified live on NWB
-- [ ] F4 Trade Board UI with the balance bar, option cards, blocked-swap explanation, Send to client, QR code. Built and the send path verified as the app; waiting for a browser check.
-- [ ] F5 portal client view (phone first) + native JSM approval wiring. Built and verified as the app on throwaway requests; waiting for a browser and phone check.
-- [ ] F6 stale-approval check + re-propose flow. Check on panel load and on tap is built and verified; the executor re-check comes with F7.
-- [ ] F7 deal executor: Jira changes, Phase 2 version, Confluence annex, ledger, idempotency
+- [x] F4 Trade Board UI with the balance bar, option cards, blocked-swap explanation, Send to client, QR code (Ashfaq confirmed in the browser, 19 Dec)
+- [x] F5 portal client view (phone first) + native JSM approval wiring (Ashfaq confirmed, 19 Dec)
+- [x] F6 stale-approval check + re-propose flow: on panel load, on tap, and again in the executor (holds the deal)
+- [x] F7 deal executor: Jira changes, Phase 2 version, Confluence annex, ledger, idempotency (verified live on NWBCR-5, then reset)
 
 **P1: bonus prizes**
 - [ ] F8 Scope Broker Rovo agent + 4 actions (prompt in a resource file)
@@ -489,6 +489,7 @@ Phase 1 done. **Baton is with Ashfaq (Phase 2).** Start at section 11, Phase 2, 
 - **Tests:**
   - `npm test`: unit tests (solver, hash, sample data).
   - `npm run test:integration`: runs the real sample setup against the dev site through shims for `@forge/api` (API token from forge.env) and `@forge/kvs` (in memory), checks the result, then deletes it permanently. Uses HST* keys so it never touches the real sample. In Git Bash set `MSYS_NO_PATHCONV=1`.
+- **Who approves when:** Send to client adds the client approver as a request *participant* (they get the email and can open the request) and leaves the Approvers field empty, so JSM shows no Approve button of its own. The tap in the Handshake panel puts the approver on the approval, waits until JSM lists them, and records the approval as them. This is because during testing the client used JSM's own button, which approves without choosing an option (the executor holds that case as "no-choice").
 - **Offline impersonation for the client's approval:** `write:servicedesk-request` has `allowImpersonation: true`, so the portal panel records the native approval with `api.asUser(context.accountId)` and no consent prompt. Forge only allows impersonating users who have access to the app: before distribution that means app contributors only (fine for the sample, where the admin plays Olivia); after sharing the install link, everyone on the site.
 - **Acting as the app, not the user:** setup calls Atlassian APIs `asApp`. With `asUser` the admin page looped on "User consent was required again after consenting" (the token service returned 401 after consent). Acting as the app also means admins and judges never see a consent prompt. Every setup resolver first checks `moduleKey` is the admin page and that the caller has the Jira ADMINISTER permission.
 - **Self-test web trigger (dev only):** `curl "<url>?token=<HS_SELFTEST_TOKEN>&action=step&step=<id>&accountId=<id>"` runs a sample step as the app; also `action=status|projects|search|admin|remove`. The URL and token sit in the gitignored `selftest.url` and `selftest.env`. Remove before distribution.
@@ -561,3 +562,12 @@ Phase 1 done. **Baton is with Ashfaq (Phase 2).** Start at section 11, Phase 2, 
   - UI: phone-first portal panel with large radio cards, price line in teal or amber, Approve, "None of these work for us", our own handshake mark on the Agreed screen, read-only for anyone who is not the approver.
   - Verified as the app (self-test `clientcheck`): Olivia can choose and Sam cannot; Approve recorded a real JSM approval; a stale proposal was refused, voided, approvers cleared, JSM approval still pending, both comments posted. 35 unit tests pass.
   - Next: Ashfaq runs the journey in the browser and on a phone, then F7 deal executor.
+- **2026-12-19 (Ashfaq), F7 deal executor.**
+  - `src/lib/deals.js`: one run per approval id (the deal id), progress saved after every step so a retry resumes: Phase 2 version (created if missing), the new work item (estimate, label `scope-added`, Phase 1 or Phase 2 when deferred), a Relates link to the request, swapped tasks to Phase 2 with a comment each, the Confluence annex as a child page of the contract (no hours or rate), an append-only ledger entry, a new baseline version, a public "Done" comment. Re-checks the plan hash first (F6) and **holds** instead of applying when stale or when JSM was approved without a choice; the board offers "Apply anyway" for a stale hold.
+  - Queue: the portal approve enqueues immediately; `avi:jira:updated:issue` also enqueues (safety net, and it catches approvals made outside Handshake). Consumer `events.applyDealConsumer`, timeout 120 s.
+  - Race fixed: the trigger can run before the panel saves "approved"; a chosen proposal counts as decided, and the final save re-reads the proposal.
+  - Board shows applying, then the changes (flash once), the annex link and the new scope version; or the hold reason. The client's Agreed screen shows the applied change in names only.
+  - **Reset the sample** (Setup button, `sample.reset`): deletes `scope-added` items, puts every task back to Phase 1 and its planned status and priority, deletes annex pages, re-locks, raises a fresh request from Sam. For video takes and judges. Needs `delete:page:confluence`.
+  - Verified live on NWBCR-5: send, native approval empty until the tap, approve as Olivia, the queue applied it (NWB-14 Multilingual support 12 h added and linked; Blog and Newsletter to Phase 2 with comments; annex under the contract; baseline v4; Phase 1 still 100 h = USD 3,000), re-queueing the same approval changed nothing, then reset. NWBCR-1 is held as "no-choice" (approved with JSM's own button before this change).
+  - 42 unit tests (7 executor tests: apply, idempotent, resume after failure, stale hold and apply anyway, no-choice hold and release, trigger race).
+  - Fresh request for the next run: NWBCR-6. Next: Ashfaq runs the journey in the browser; then F8 Scope Broker.

@@ -237,3 +237,17 @@ label.field { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color:
 .center-small { display: grid; place-items: center; min-height: 120px; }
 @media (prefers-reduced-motion: no-preference) { .cv-done svg { animation: cv-pop 500ms cubic-bezier(.2, .8, .2, 1); } }
 @keyframes cv-pop { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* Deal applied (F7): the changed tasks flash once, then settle */
+.deal { display: grid; gap: 12px; padding: 16px; border-radius: var(--hs-radius); border: 1px solid var(--hs-agreed-bold); background: var(--hs-agreed-bg); }
+.deal-head h3 { margin: 6px 0 2px; font-size: 16px; }
+.deal-head p { margin: 0; }
+.deal-changes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.deal-changes li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 10px; border-radius: 6px; background: var(--hs-raised); }
+.deal-changes .key { color: var(--hs-subtle); font-size: 12px; }
+.deal-tag { font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 3px; }
+.deal-tag.add { background: var(--hs-agreed-bold); color: var(--ds-text-inverse, #fff); }
+.deal-tag.move { background: var(--hs-neutral); color: var(--hs-text); }
+@media (prefers-reduced-motion: no-preference) { .flash { animation: hs-flash 1800ms ease-out 1; } }
+@keyframes hs-flash { 0% { box-shadow: 0 0 0 3px var(--hs-agreed-bold); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.cv-applied { padding: 12px 14px; border-radius: 10px; background: var(--hs-agreed-bg); color: var(--hs-agreed) !important; font-weight: 600; }
