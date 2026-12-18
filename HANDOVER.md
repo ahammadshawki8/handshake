@@ -77,3 +77,4 @@ Then Phase 3 in `Plan.md` section 11.
 - **Ashfaq's site:** https://one-atlas-z4z7v.atlassian.net (environment `ashfaq`)
 - **Shawki's site:** https://one-atlas-l9q7i.atlassian.net (environment `development`)
 - **Repo:** https://github.com/ahammadshawki8/handshake
+- **Privacy policy and terms (distribution form):** https://gist.github.com/ashfaqstu/3e112d3ebb7a21256e9f89f73c81485b (public gist, because the repo is private; Atlassian requires a URL that answers 200 to node-fetch). Same text as the README Privacy and Terms sections; keep them in step.

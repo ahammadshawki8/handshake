@@ -617,3 +617,4 @@ Phase 2 done (Handover 2, 19 Dec). **Baton passes to Shawki (Phase 3)** once Ash
   - **Known issues:** Teamwork Graph preview flakiness (retries, cache, Jira fallback); the one manual portal-group step on real desks; 5 s polling instead of Realtime; the ledger screen not yet clicked through in a browser.
   - **Deploy state:** `ashfaq` environment v-latest on one-atlas-z4z7v (Jira required, Confluence connected); `development` on one-atlas-l9q7i still the Phase 1 scaffold; `production` deployed with the finished app on 19 Dec (version 2.0.0, Runs on Atlassian eligible), not installed anywhere yet.
   - **App ID:** `99f8fea9-aee2-4059-a13d-9694d828b2a7`. Install link: not yet (needs distribution sharing).
+  - Distribution form: privacy policy and terms point to a public gist, https://gist.github.com/ashfaqstu/3e112d3ebb7a21256e9f89f73c81485b (the private repo's README link failed Atlassian's 200 OK check). Same text as the README sections.
