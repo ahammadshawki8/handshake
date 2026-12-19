@@ -141,11 +141,33 @@ test('ledger totals: covered work, cash paid, hours traded, deferrals and goodwi
     { kind: 'goodwill', addedH: 2, releasedH: 0, paidUSD: 0, absorbedUSD: 60 },
   ];
   expect(ledgerTotals(entries, { price: 3000, rate: 30 })).toEqual({
-    deals: 3, goodwillCount: 1, coveredUSD: 720, paidUSD: 120, tradedH: 20, deferredH: 6, goodwillUSD: 60, currentPriceUSD: 3120, originalPriceUSD: 3000,
+    deals: 3, goodwillCount: 1, coveredUSD: 720, negotiatedOffUSD: 0, paidUSD: 120, tradedH: 20, deferredH: 6, goodwillUSD: 60, currentPriceUSD: 3120, originalPriceUSD: 3000,
   });
 });
 
 test('goodwill needs a reason before anything changes', async () => {
   await expect(applyGoodwill({ config: { projectKey: 'NWB', price: 3000, rate: 30 }, requestKey: 'NWBCR-1', summary: 'Favicon', estimateH: 1, reason: ' ' })).rejects.toThrow(/reason/);
   expect(writes()).toEqual([]);
+});
+
+import { negotiated } from '../src/lib/deals';
+
+test('the annex says how the price was reached', () => {
+  const offers = [
+    { optionId: 'option-1', by: 'client', price: 250 },
+    { optionId: 'option-1', by: 'agency', price: 320 },
+    { optionId: 'option-1', by: 'client', price: 300 },
+  ];
+  expect(negotiated({ chosenOptionId: 'option-1', offers }, { price: 300, suggestedPrice: 360 })).toBe('Suggested at USD 360, agreed at USD 300 after 3 offers.');
+  expect(negotiated({ chosenOptionId: 'option-1', offers: [] }, { price: 400, suggestedPrice: 360 })).toBe('Suggested at USD 360, agreed at USD 400.');
+  expect(negotiated({ chosenOptionId: 'option-1', offers: [] }, { price: 360, suggestedPrice: 360 })).toBeNull();
+  expect(negotiated({ chosenOptionId: 'option-1' }, { price: 360 })).toBeNull();
+});
+
+test('a negotiated discount is not counted as covered work', () => {
+  const entries = [{ kind: 'pay', addedH: 12, releasedH: 0, paidUSD: 300, suggestedUSD: 360 }, { kind: 'pay', addedH: 12, releasedH: 0, paidUSD: 400, suggestedUSD: 360 }];
+  const t = ledgerTotals(entries, { price: 3000, rate: 30 });
+  expect(t.coveredUSD).toBe(660);
+  expect(t.negotiatedOffUSD).toBe(60);
+  expect(t.paidUSD).toBe(700);
 });

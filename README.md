@@ -11,9 +11,10 @@ Handshake is an Atlassian Forge app for Jira, Jira Service Management, Confluenc
 1. A client asks for something new in the Jira Service Management portal.
 2. On the **Trade Board** in Jira, the project manager enters an estimate. A deterministic solver reads the live plan and offers fair options: **pay** for it, **swap** it for optional work that has not started, **defer** it to phase 2, or a **mix**. It never trades work that has started or that something else depends on, and explains why.
 3. The **Scope Broker** Rovo agent quotes the matching contract clause from Confluence and explains the options. Every number comes from Jira and the solver, never from the model.
-4. The client approver sees plain options and the price difference (no hours or rates) and approves one with a tap. It is recorded as a native JSM approval.
-5. Handshake applies the deal, and both screens update by themselves (Forge Realtime): the new task is added and estimated, swapped tasks move to phase 2 with a comment, a change agreement page is written under the contract in Confluence, the ledger is updated and the agreed scope is locked again.
-6. If the plan changed while the client was deciding, the approval is refused and fresh options are offered.
+4. The project manager builds the offer: picks which options the client sees, changes any price (Handshake's figure stays as the guide) and adds terms in their own words, with help from Scope Broker if they like.
+5. The client approver sees plain options and the price difference (no hours or rates). They approve one with a tap, or offer a different amount. The agency accepts, counters or declines on the Trade Board, live, as many rounds as it takes. The agreement is recorded as a native JSM approval, and every offer is a public comment on the request.
+6. Handshake applies the deal at the agreed price, and both screens update by themselves (Forge Realtime): the new task is added and estimated, swapped tasks move to phase 2 with a comment, a change agreement page is written under the contract in Confluence, the ledger records what was suggested and what was agreed, and the agreed scope is locked again.
+7. If the plan changed while the client was deciding, the approval is refused and fresh options are offered.
 
 Also: "who is affected" from Teamwork Graph on every option, a per-task scope panel that flags unplanned work, a deal ledger with goodwill exceptions, a **Scope health** dashboard gadget for managers, and the same actions as MCP tools for Claude Code and other clients.
 

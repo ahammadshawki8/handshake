@@ -8,7 +8,7 @@ Hi Shawki, the build is done and the baton is yours. Everything about the produc
 
 ## 0. Your human review (start here, about 30 minutes)
 
-Everything below runs on your dev site, one-atlas-l9q7i, which has the redesign (version 3.3). The sample is reset and Sam's fresh request is NWBCR-5. Judges get the same app once it is deployed to production after your review.
+Everything below runs on your dev site, one-atlas-l9q7i, which has the redesign and the negotiation (version 3.6). The sample is reset and Sam's fresh request is NWBCR-9. Judges get the same app once it is deployed to production after your review.
 
 Write anything you want changed in the **Notes** line under each step (or just tell Claude in chat), then say "review done".
 
@@ -37,7 +37,17 @@ Where: the black **Open the Trade Board** button on the setup page. Or open the 
 - [ ] Type `12`, **Find fair options**: the balance bar tips, the four cards slide in one after another, the track moves to step 2.
 - [ ] Click a card: orange outline, it lifts, the bar levels ("Balanced"). Click **Payment form** under Try your own swap: red "not possible" box.
 - [ ] **Ask Scope Broker**: Rovo opens; with the panel open, the board stacks into one column with no overlap.
-- [ ] **Send to client**: orange "Waiting for ..." box with the QR code; the track is on step 4.
+- [ ] The balance bar's right pan is one box with a thin green and orange strip along its floor (no more overlapping boxes), and a "Released / Paid" legend when both apply.
+- [ ] **3 Build your offer**: every option ticked at its suggested price. Untick one and it fades on its card too. Change a price and the title follows, with "Back to USD ...". **+ Add terms** opens a box and "Draft terms with Scope Broker".
+- [ ] **Send 4 options** (the button counts what is ticked): orange "Waiting for ..." box with the QR code; the track is on step 4, "Negotiate".
+- Notes:
+
+**B2. Negotiation (do this on a second run: Setup > Reset the sample first, or after C)**
+- [ ] Send with the pay option at `400` and a terms line. In the client view: choose it, **Offer a different amount**, set `250`, send. The form scrolls into view and the offer is described as binding.
+- [ ] The Trade Board shows the **Offer from ...** card within seconds (no reload): the client's amount large, what you give, the gap bar, **Accept / Counter / Decline**. The inbox pill reads "Offer in: USD 250".
+- [ ] **Counter**: dial, chips "Meet in the middle" and "Hold your price" (a "Your past deals here" chip appears once the ledger has negotiated deals), a line for the client, **Ask Scope Broker**, **Send counter**.
+- [ ] Client view: "Your agency countered" card with **Accept**, **Offer again** (starts between the two numbers) and **Decline**. Accept it, or offer again and accept on the board.
+- [ ] Afterwards: the Trade Board says "Agreed with ...: ... USD 330" and "Agreed at USD 330, Handshake suggested USD 360, after 2 offers"; the Confluence annex has **Negotiated** and **Terms** rows; the ledger row says "Negotiated from USD 360 in 2 offers" and the hero notes the amount given up.
 - Notes:
 
 **C. Client view (Open the client view, or scan the QR on your phone)**

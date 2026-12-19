@@ -26,35 +26,59 @@ export function affectedPeople(option, affected) {
   return [...out.values()].map((p) => ({ ...p, avatar: affected?.people?.[p.accountId]?.avatar || p.avatar || null }));
 }
 
-export default function OptionCard({ option, selected, onSelect, disabled, affected }) {
+// The option's title at the price the agency set ("Pay USD 400", not the suggested "Pay USD 360").
+export function titleAt(option, price) {
+  const p = price === undefined || price === null || price === '' || Number.isNaN(Number(price)) ? option.price : Number(price);
+  if (p === option.price) return option.title;
+  const names = option.swapped.map((s) => s.summary);
+  const list = names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  if (option.kind === 'pay') return p > 0 ? `Pay ${usd(p)}` : 'Add it at no charge';
+  if (option.kind === 'defer') return option.title;
+  return p > 0 ? `Swap ${list} and pay ${usd(p)}` : `Swap ${list}`;
+}
+
+export default function OptionCard({ option, selected, onSelect, disabled, affected, included, onInclude, price }) {
   const kind = KIND[option.kind] || KIND.defer;
   const people = affectedPeople(option, affected);
   const viaGraph = option.swapped.some((s) => affected?.byKey?.[s.key]?.source === 'teamwork-graph');
+  const shown = price === undefined || price === null || price === '' || Number.isNaN(Number(price)) ? option.price : Number(price);
+  const edited = shown !== option.price;
   return (
-    <button type="button" className={`option ${selected ? 'on' : ''} kind-${option.kind}`} onClick={onSelect} aria-pressed={selected} disabled={disabled}>
-      <span className="option-top">
-        <Lozenge appearance={kind.appearance}>{kind.label}</Lozenge>
-        <span className={`option-price ${option.price > 0 ? 'money' : ''}`}>{option.price > 0 ? `+ ${usd(option.price)}` : 'Price unchanged'}</span>
-      </span>
-      <b className="option-title">{option.title}</b>
-      <span className="option-line">{option.consequence}</span>
-      {option.swapped.length > 0 && (
-        <span className="option-meta">
-          Releases {hrs(option.releasedH)}
-          {option.gapH < 0 ? `, ${hrs(-option.gapH)} short` : option.gapH > 0 ? `, ${hrs(option.gapH)} extra` : ''}
+    <div className={`option ${selected ? 'on' : ''} ${onInclude && !included ? 'left-out' : ''} kind-${option.kind}`}>
+      <button type="button" className="option-main" onClick={onSelect} aria-pressed={selected} disabled={disabled}>
+        <span className="option-top">
+          <Lozenge appearance={kind.appearance}>{kind.label}</Lozenge>
+          <span className={`option-price ${shown > 0 ? 'money' : ''}`}>
+            {shown > 0 ? `+ ${usd(shown)}` : 'Price unchanged'}
+            {edited && <span className="option-was">suggested {usd(option.price)}</span>}
+          </span>
         </span>
+        <b className="option-title">{titleAt(option, price)}</b>
+        <span className="option-line">{option.consequence}</span>
+        {option.swapped.length > 0 && (
+          <span className="option-meta">
+            Releases {hrs(option.releasedH)}
+            {option.gapH < 0 ? `, ${hrs(-option.gapH)} short` : option.gapH > 0 ? `, ${hrs(option.gapH)} extra` : ''}
+          </span>
+        )}
+        {people.length > 0 && (
+          <span className="option-people" aria-label="Who is affected">
+            <span className="option-people-label">Affects</span>
+            {people.map((p) => (
+              <Tooltip content={`${p.displayName}: ${p.why}`} key={p.accountId}>
+                {p.avatar ? <img src={p.avatar} alt={p.displayName} /> : <span className="initials">{p.displayName.slice(0, 1)}</span>}
+              </Tooltip>
+            ))}
+            <span className="option-people-src">{viaGraph ? 'via Teamwork Graph' : 'via Jira'}</span>
+          </span>
+        )}
+      </button>
+      {onInclude && (
+        <label className="option-include">
+          <input type="checkbox" checked={Boolean(included)} onChange={(e) => onInclude(e.target.checked)} />
+          <span>{included ? 'In your offer' : 'Left out'}</span>
+        </label>
       )}
-      {people.length > 0 && (
-        <span className="option-people" aria-label="Who is affected">
-          <span className="option-people-label">Affects</span>
-          {people.map((p) => (
-            <Tooltip content={`${p.displayName}: ${p.why}`} key={p.accountId}>
-              {p.avatar ? <img src={p.avatar} alt={p.displayName} /> : <span className="initials">{p.displayName.slice(0, 1)}</span>}
-            </Tooltip>
-          ))}
-          <span className="option-people-src">{viaGraph ? 'via Teamwork Graph' : 'via Jira'}</span>
-        </span>
-      )}
-    </button>
+    </div>
   );
 }

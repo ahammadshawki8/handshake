@@ -66,9 +66,10 @@ If your site already uses these keys, Handshake picks the next free ones (for ex
 2. Expect it to restate the request and quote clause 4.2 of the contract word for word, then ask for your estimate.
 3. Reply `12 hours`. Expect the same four options. Every number comes from Handshake's actions, never from the model.
 
-### Step 3: send the options to the client
-1. Back on the Trade Board, click **Send to client**.
-2. A QR code appears. Scan it with your phone, or click **Open the client view**.
+### Step 3: build your offer and send it
+1. Back on the Trade Board, scroll to **3 Build your offer**. Every fair option is ticked, at Handshake's suggested price. You could untick an option, change a price or add terms in your own words; for this run, leave them as they are.
+2. Click **Send 4 options**.
+3. A QR code appears. Scan it with your phone, or click **Open the client view**.
 
 ### Step 4: the client approves (customer portal)
 1. On the request in the portal you see **Choose how to add Multilingual support**, with four options in plain words and the price difference only: no hours, no rates.
@@ -88,9 +89,20 @@ Also look at:
 
   ![Issue view: Handshake scope panel](docs/img/nav-5-issue-panel.png)
 
-### Step 6: a stale approval is refused
+### Step 6: negotiate a price (about 3 minutes)
+Real deals are rarely one round. Handshake lets both sides bargain on the price, and the agreed figure flows into Jira, the contract and the ledger.
+1. In **Handshake setup**, click **Reset the sample**. On the Trade Board open the new request, estimate `12`, **Find fair options**.
+2. In **3 Build your offer**, change the price of **Pay USD 360** to `400` (the title follows, and "Back to USD 360" appears). Click **+ Add terms** and type, for example, "Half on approval, half at launch". Click **Send 4 options**.
+3. In the client view, choose **Add it for USD 400** (the terms show under it), then **Offer a different amount**. Set `250` with the dial, add a line if you like, and tap **Send offer of USD 250**.
+4. On the Trade Board, within seconds and with no reload, an **Offer from ...** card appears, and the request in the inbox shows an orange **Offer in: USD 250** pill. Click **Counter**, pick **Meet in the middle** (USD 330), and **Send counter of USD 330**.
+5. In the client view, a **Your agency countered** card appears. Tap **Accept USD 330**.
+6. Expect: **Agreed** at USD 330 on both screens, the Trade Board line "Agreed at USD 330, Handshake suggested USD 360, after 2 offers", a change agreement in Confluence with a **Negotiated** row and the **Terms** row, every offer as a public comment on the request, and a ledger row "Negotiated from USD 360 in 2 offers". The USD 30 given up is not counted as covered work.
+
+You can also accept the client's offer from the Trade Board: the offer is binding, so Handshake records the native approval in the client's name and applies the deal.
+
+### Step 7: a stale approval is refused
 1. In **Handshake setup**, click **Reset the sample**. It puts the plan back and creates a fresh request from Sam.
-2. On the Trade Board: open the new request, estimate `12`, **Find fair options**, **Send to client**.
+2. On the Trade Board: open the new request, estimate `12`, **Find fair options**, **Send 4 options**.
 3. In Jira, move **Blog** to **In Progress** (a developer started it).
 4. In the client view, choose **Swap it for Blog and Newsletter signup** and tap **Approve**.
 5. Expect: **These options are out of date**. Nothing is approved. The Trade Board says "The plan changed: Blog moved to In Progress" and offers **Send fresh options** (without the Blog).

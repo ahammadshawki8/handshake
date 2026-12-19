@@ -1,8 +1,8 @@
 import { jira, route } from './http';
-import { getDraft, saveDraft, getCurrentProposal, saveProposal, getMeta, saveMeta, getDealForRequest } from './store';
+import { getDraft, saveDraft, getCurrentProposal, saveProposal, getMeta, saveMeta, getDealForRequest, listLedger } from './store';
 import { dealSummary, enqueueDeal } from './deals';
-import { tradesForProject } from './trades';
-import { clientOptions } from './proposal-model';
+import { tradesForProject, evaluateForProject } from './trades';
+import { clientOptions, repriceOption, checkPrice, cleanNote, openOffer, pastPricing } from './proposal-model';
 import { siteUrl } from './onboarding';
 
 // Trade Board service (Plan.md F4) and proposal creation (the "Send to client" half of F5 and F6).
@@ -19,7 +19,7 @@ export function adfToText(node) {
   return ['paragraph', 'heading', 'listItem', 'blockquote'].includes(node.type) ? `${inner}\n` : inner;
 }
 
-function assertDeskRequest(config, requestKey) {
+export function assertDeskRequest(config, requestKey) {
   const desk = config?.desk?.projectKey;
   if (!desk || !new RegExp(`^${desk}-\\d+$`).test(String(requestKey || ''))) {
     throw new Error(`${requestKey} is not a request on this project's client desk.`);
@@ -39,6 +39,11 @@ const proposalSummary = (p) =>
     voidReason: p.voidReason || null,
     request: p.request,
     optionCount: p.options.length,
+    offerCount: (p.offers || []).length,
+    openOffer: (() => {
+      const o = openOffer(p);
+      return o ? { by: o.by, price: o.price, optionId: o.optionId } : null;
+    })(),
   };
 
 // The inbox: open requests on the client desk, newest first, with where each one stands.
@@ -65,7 +70,13 @@ export async function getRequest(config, requestKey) {
   assertDeskRequest(config, requestKey);
   const fieldList = REQUEST_FIELDS.join(',');
   const issue = await jira.app(route`/rest/api/3/issue/${requestKey}?fields=${fieldList}`);
-  const [draft, proposal, base, deal] = await Promise.all([getDraft(requestKey), getCurrentProposal(requestKey), siteUrl(), getDealForRequest(requestKey)]);
+  const [draft, proposal, base, deal, ledger] = await Promise.all([
+    getDraft(requestKey),
+    getCurrentProposal(requestKey),
+    siteUrl(),
+    getDealForRequest(requestKey),
+    listLedger(config.projectKey).catch(() => []),
+  ]);
   return {
     key: issue.key,
     summary: issue.fields.summary,
@@ -74,7 +85,8 @@ export async function getRequest(config, requestKey) {
     created: issue.fields.created,
     status: issue.fields.status?.name,
     draft: draft || null,
-    proposal: proposal ? { ...proposalSummary(proposal), options: proposal.options, clientOptions: proposal.clientOptions } : null,
+    proposal: proposal ? { ...proposalSummary(proposal), price: proposal.price, options: proposal.options, clientOptions: proposal.clientOptions, offers: proposal.offers || [] } : null,
+    pricing: { rate: config.rate, price: config.price, past: pastPricing(ledger) },
     deal: dealSummary(deal),
     portalUrl: portalRequestUrl(base, config, requestKey),
     approvers: config.approvers || [],
@@ -95,15 +107,45 @@ export async function approversFieldId() {
   return f.id;
 }
 
-// Send to client: recompute the options on the server (the browser is never trusted for numbers), save the proposal
+const MAX_SENT = 6;
+
+// The agency's offer: which options go to the client, at what price, with what terms. The browser only says which
+// option (by id) and what the agency wants to charge; every option itself is recomputed here from the live plan.
+async function composeOptions({ config, trades, picks, customKeys }) {
+  let pool = trades.options.map((o) => ({ ...o, suggestedPrice: o.price }));
+  if (customKeys?.length) {
+    const own = await evaluateForProject({ projectKey: config.projectKey, keys: customKeys, summary: trades.request.summary, estimateH: trades.request.estimateH });
+    if (!own.ok) throw new Error(`Your own swap is not possible: ${own.blocked.flatMap((b) => b.reasons.map((r) => r.text)).join(' ')}`);
+    if (own.planHash !== trades.planHash) throw new Error('The plan changed a moment ago. Check the options and send again.');
+    if (!pool.some((o) => o.id === own.option.id)) pool = [...pool, { ...own.option, id: `own:${own.option.id}`, own: true, suggestedPrice: own.option.price }];
+  }
+  if (!Array.isArray(picks)) return pool.slice(0, MAX_SENT); // no choice made: send every fair option
+  if (!picks.length) throw new Error('Pick at least one option to send.');
+  if (picks.length > MAX_SENT) throw new Error(`Send at most ${MAX_SENT} options.`);
+  const byId = Object.fromEntries(pool.map((o) => [o.id, o]));
+  const seen = new Set();
+  return picks.map((pick) => {
+    const id = pick.id === 'own' ? pool.find((o) => o.own)?.id : pick.id;
+    const option = byId[id];
+    if (!option) throw new Error('One of the picked options no longer fits the plan. Find fair options again.');
+    if (seen.has(id)) throw new Error('Each option can be sent once.');
+    seen.add(id);
+    const priced = pick.price === undefined || pick.price === null || pick.price === '' ? option : repriceOption(option, checkPrice(pick.price, `The price of "${option.title}"`));
+    const terms = cleanNote(pick.terms, 300);
+    return terms ? { ...priced, terms } : priced;
+  });
+}
+
+// Send to client: recompute the options on the server (the browser is never trusted for the plan), save the proposal
 // with the plan hash (F6), put the client approver on the native approval, and tell the client in a public comment.
-export async function sendProposal({ config, requestKey, summary, estimateH, accountId }) {
+export async function sendProposal({ config, requestKey, summary, estimateH, accountId, picks, customKeys }) {
   assertDeskRequest(config, requestKey);
   if (!config.approvers?.length) throw new Error('Add the client approver in Handshake setup first.');
 
   const trades = await tradesForProject({ projectKey: config.projectKey, summary, estimateH });
   const previous = await getCurrentProposal(requestKey);
   if (previous?.status === 'approved') throw new Error('The client already approved an option for this request.');
+  const options = await composeOptions({ config, trades, picks, customKeys });
 
   const now = new Date().toISOString();
   const proposal = {
@@ -116,8 +158,10 @@ export async function sendProposal({ config, requestKey, summary, estimateH, acc
     planItems: trades.planItems,
     baselineVersion: trades.baseline.version,
     price: config.price,
-    options: trades.options,
-    clientOptions: clientOptions(trades.options, { price: config.price }),
+    rate: config.rate,
+    options,
+    clientOptions: clientOptions(options, { price: config.price }),
+    offers: [],
     approverIds: config.approvers.map((a) => a.accountId),
     status: 'sent',
     sentBy: accountId,
@@ -132,8 +176,9 @@ export async function sendProposal({ config, requestKey, summary, estimateH, acc
   await jira.app(route`/rest/servicedeskapi/request/${requestKey}/participant`, { method: 'POST', body: { accountIds: proposal.approverIds } });
 
   const who = config.approvers.map((a) => a.displayName).join(' or ');
-  const intro = previous ? 'We have updated your options' : `We have prepared ${proposal.options.length} options`;
-  const commentText = `${intro} for "${proposal.request.summary}". ${who} can open this request to compare them and approve one.`;
+  const count = proposal.options.length;
+  const intro = previous ? 'We have updated your options' : count === 1 ? 'We have prepared an offer' : `We have prepared ${count} options`;
+  const commentText = `${intro} for "${proposal.request.summary}". ${who} can open this request to ${count === 1 ? 'approve it or make a counter-offer' : 'compare them, approve one or make a counter-offer'}.`;
   await jira.app(route`/rest/servicedeskapi/request/${requestKey}/comment`, { method: 'POST', body: { public: true, body: commentText } });
 
   if (previous && previous.status === 'sent') {
@@ -145,7 +190,7 @@ export async function sendProposal({ config, requestKey, summary, estimateH, acc
     proposal: proposalSummary(proposal),
     portalUrl: portalRequestUrl(await siteUrl(), config, requestKey),
     // Exactly what reached the client, so nobody (Scope Broker included) has to describe it from memory.
-    clientSees: { comment: commentText, options: proposal.clientOptions.map((c) => ({ title: c.title, detail: c.detail, price: c.priceLine })) },
+    clientSees: { comment: commentText, options: proposal.clientOptions.map((c) => ({ title: c.title, detail: c.detail, price: c.priceLine, terms: c.terms || null })) },
   };
 }
 

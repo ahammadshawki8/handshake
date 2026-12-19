@@ -4,7 +4,8 @@ import { joinNames } from './solver';
 import { enqueueDeal } from './deals';
 import { loadPlan } from './trades';
 import { planHash } from './scope-model';
-import { describePlanChanges, internalOptionFor } from './proposal-model';
+import { describePlanChanges, internalOptionFor, addOffer, closeOpenOffer, openOffer, withAgreedPrice, checkPrice, cleanNote, clientOffers } from './proposal-model';
+import { usd } from './solver';
 import { approversFieldId } from './proposals';
 
 // The client side (Plan.md F5) and the stale-proof approval (F6).
@@ -36,6 +37,7 @@ function clientView({ config, proposal, accountId, notice = null, deal = null })
     canChoose: proposal.status === 'sent' && (proposal.approverIds || []).includes(accountId),
     decidedAt: proposal.decidedAt || null,
     applied: appliedText(deal),
+    offers: clientOffers(proposal),
   };
 }
 
@@ -102,30 +104,26 @@ async function guard({ requestKey, accountId }) {
   return { config, proposal, who };
 }
 
-// One tap: check the plan is unchanged, then record the native JSM approval as the approver (offline impersonation).
-export async function approveOption({ requestKey, accountId, optionId }) {
-  const { config, proposal, who } = await guard({ requestKey, accountId });
-  if (proposal.status === 'approved') {
-    if (proposal.chosenOptionId === optionId) return clientView({ config, proposal, accountId });
-    throw new Error('An option was already approved for this request.');
-  }
-  if (proposal.status !== 'sent') return clientView({ config, proposal, accountId });
+// Record the decision: check the plan is unchanged, then record the native JSM approval as the approver (offline
+// impersonation) and queue the deal. Used by a client tap, a client accepting a counter-offer, and the agency
+// accepting the client's binding offer.
+export async function recordApproval({ config, proposal, accountId, optionId, who, message, rollback = proposal }) {
   const option = internalOptionFor(proposal, optionId);
   if (!option) throw new Error('That option is no longer available.');
-
   const check = await checkFresh(config, proposal, who);
-  if (!check.fresh) return clientView({ config, proposal: check.proposal, accountId, notice: 'stale' });
+  if (!check.fresh) return { stale: true, proposal: check.proposal };
 
+  const requestKey = proposal.requestKey;
   const chosen = { ...proposal, chosenOptionId: optionId, chosenAt: new Date().toISOString(), chosenBy: accountId };
   await saveProposal(chosen); // the executor (F7) reads the choice when the approval event arrives
-  const unseat = () => jira.app(route`/rest/api/3/issue/${requestKey}`, { method: 'PUT', body: { fields: { [fieldId]: [] } } });
   const fieldId = await approversFieldId();
+  const unseat = () => jira.app(route`/rest/api/3/issue/${requestKey}`, { method: 'PUT', body: { fields: { [fieldId]: [] } } });
   let approvalId;
   try {
     approvalId = await seatApprover(requestKey, accountId);
     await jira.as(accountId)(route`/rest/servicedeskapi/request/${requestKey}/approval/${approvalId}`, { method: 'POST', body: { decision: 'approve' } });
   } catch (e) {
-    await saveProposal({ ...proposal });
+    await saveProposal({ ...rollback }); // nothing was agreed: back to where the negotiation stood
     await unseat().catch(() => {});
     throw new Error(`Jira did not accept the approval: ${e.message}`);
   }
@@ -133,9 +131,56 @@ export async function approveOption({ requestKey, accountId, optionId }) {
   await saveProposal(approved);
   // Apply the deal now; the issue trigger also enqueues it, and the executor runs once per approval id.
   await enqueueDeal({ requestKey, approvalId, source: 'portal' });
-  const picked = proposal.clientOptions.find((c) => c.id === optionId);
-  await comment(requestKey, `${who} approved: ${picked.title}. ${picked.priceLine} Your agency is updating the plan and the contract.`, true);
-  return clientView({ config, proposal: approved, accountId });
+  const picked = approved.clientOptions.find((c) => c.id === optionId);
+  await comment(requestKey, `${message || `${who} approved`}: ${picked.title}. ${picked.priceLine} Your agency is updating the plan and the contract.`, true);
+  return { stale: false, proposal: approved };
+}
+
+// One tap on a listed option, at its listed price. Any open offer is closed by the decision.
+export async function approveOption({ requestKey, accountId, optionId }) {
+  const { config, proposal, who } = await guard({ requestKey, accountId });
+  if (proposal.status === 'approved') {
+    if (proposal.chosenOptionId === optionId) return clientView({ config, proposal, accountId });
+    throw new Error('An option was already approved for this request.');
+  }
+  if (proposal.status !== 'sent') return clientView({ config, proposal, accountId });
+  const open = openOffer(proposal);
+  const base = open ? closeOpenOffer(proposal, open.by === 'client' ? 'withdrawn' : 'declined') : proposal;
+  const result = await recordApproval({ config, proposal: base, accountId, optionId, who, rollback: proposal });
+  return clientView({ config, proposal: result.proposal, accountId, notice: result.stale ? 'stale' : null });
+}
+
+// The client offers a different amount for one option. The offer is binding: if the agency accepts, it is agreed.
+export async function makeOffer({ requestKey, accountId, optionId, price, note }) {
+  const { config, proposal, who } = await guard({ requestKey, accountId });
+  if (proposal.status !== 'sent') return clientView({ config, proposal, accountId });
+  const option = proposal.clientOptions.find((c) => c.id === optionId);
+  if (!option) throw new Error('That option is no longer available.');
+  if (option.kind === 'defer') throw new Error('This option costs nothing now, so there is nothing to offer on.');
+  const amount = checkPrice(price, 'Your offer');
+  if (amount === option.priceDelta) throw new Error(`That is already the price. Tap Approve to accept ${usd(amount)}.`);
+  const text = cleanNote(note);
+  const next = addOffer(proposal, { optionId, by: 'client', accountId, name: who, price: amount, listPrice: option.priceDelta, note: text });
+  await saveProposal(next);
+  await comment(requestKey, `${who} offered ${usd(amount)} for "${option.title}" (listed at ${usd(option.priceDelta)}).${text ? ` Their note: "${text}"` : ''} Waiting for the agency to accept or counter.`, true);
+  return clientView({ config, proposal: next, accountId });
+}
+
+// The client answers the agency's counter-offer: accept it (agreed at that price) or decline it.
+export async function answerCounter({ requestKey, accountId, accept }) {
+  const { config, proposal, who } = await guard({ requestKey, accountId });
+  if (proposal.status !== 'sent') return clientView({ config, proposal, accountId });
+  const open = openOffer(proposal);
+  if (!open || open.by !== 'agency') throw new Error('There is no counter-offer to answer.');
+  if (!accept) {
+    const next = closeOpenOffer(proposal, 'declined');
+    await saveProposal(next);
+    await comment(requestKey, `${who} declined the counter-offer of ${usd(open.price)}. The listed options still stand.`, true);
+    return clientView({ config, proposal: next, accountId });
+  }
+  const agreed = closeOpenOffer(withAgreedPrice(proposal, open.optionId, open.price), 'accepted');
+  const result = await recordApproval({ config, proposal: agreed, accountId, optionId: open.optionId, who, message: `${who} accepted the counter-offer`, rollback: proposal });
+  return clientView({ config, proposal: result.proposal, accountId, notice: result.stale ? 'stale' : null });
 }
 
 // None of the options work: decline the native approval as the approver and pass the note to the agency.
@@ -145,7 +190,7 @@ export async function declineOptions({ requestKey, accountId, note }) {
   const approvalId = await seatApprover(requestKey, accountId);
   await jira.as(accountId)(route`/rest/servicedeskapi/request/${requestKey}/approval/${approvalId}`, { method: 'POST', body: { decision: 'decline' } });
   const text = String(note || '').trim().slice(0, 1000);
-  const declined = { ...proposal, status: 'declined', decidedAt: new Date().toISOString(), declineNote: text };
+  const declined = { ...closeOpenOffer(proposal, 'withdrawn'), status: 'declined', decidedAt: new Date().toISOString(), declineNote: text };
   await saveProposal(declined);
   await comment(requestKey, `${who} declined the options.${text ? ` Their note: "${text}"` : ''}`, true);
   return clientView({ config, proposal: declined, accountId });

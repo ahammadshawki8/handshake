@@ -54,6 +54,7 @@ export default function Ledger() {
           {t.deals === 0
             ? 'No change agreements yet. Every agreed change will be recorded here.'
             : `Across ${t.deals} change agreement${t.deals === 1 ? '' : 's'}. Without them, this work would have been unpaid.`}
+          {t.negotiatedOffUSD > 0 ? ` ${usd(t.negotiatedOffUSD)} was given up in negotiation.` : ''}
         </span>
       </section>
 
@@ -91,6 +92,13 @@ export default function Ledger() {
                     <td>
                       <Lozenge appearance={k.appearance}>{k.label}</Lozenge>
                       <div className="chain">{e.kind === 'goodwill' ? `Reason: ${e.reason}` : e.clientTitle}</div>
+                      {e.kind !== 'goodwill' && e.suggestedUSD > 0 && e.suggestedUSD !== e.paidUSD && (
+                        <div className="chain negotiated">
+                          Negotiated from {usd(e.suggestedUSD)}
+                          {e.offers ? ` in ${e.offers} offer${e.offers === 1 ? '' : 's'}` : ''}
+                        </div>
+                      )}
+                      {e.terms && <div className="chain">Terms: {e.terms}</div>}
                       {e.annexUrl && (
                         <a className="small-link" href={e.annexUrl} onClick={openNew(e.annexUrl)}>
                           Change agreement

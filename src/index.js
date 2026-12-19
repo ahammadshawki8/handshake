@@ -19,7 +19,8 @@ import { affectedBy } from './lib/graph';
 import { scopeStatus } from './lib/panel';
 import { applyGoodwill, ledgerTotals, dealSummary } from './lib/deals';
 import { listRequests, getRequest, rememberDraft, sendProposal, proposalStatus, applyAnyway } from './lib/proposals';
-import { getClientView, approveOption, declineOptions } from './lib/client';
+import { getClientView, approveOption, declineOptions, makeOffer, answerCounter } from './lib/client';
+import { acceptOffer, counterOffer, declineOffer } from './lib/negotiation';
 import { subscribeToken, boardChannel, requestChannel } from './lib/live';
 
 const resolver = new Resolver();
@@ -191,9 +192,27 @@ resolver.define('board.evaluateSwap', boardOnly(({ payload, projectKey }) => eva
 resolver.define(
   'board.send',
   boardOnly(async ({ payload, projectKey, context }) =>
-    sendProposal({ config: await boardConfig(projectKey), requestKey: payload.requestKey, summary: payload.summary, estimateH: payload.estimateH, accountId: context.accountId }),
+    sendProposal({
+      config: await boardConfig(projectKey),
+      requestKey: payload.requestKey,
+      summary: payload.summary,
+      estimateH: payload.estimateH,
+      accountId: context.accountId,
+      picks: payload.picks,
+      customKeys: payload.customKeys,
+    }),
   ),
 );
+
+// Negotiation: answer the client's offer from the Trade Board.
+resolver.define('board.acceptOffer', boardOnly(async ({ payload, projectKey }) => acceptOffer({ config: await boardConfig(projectKey), requestKey: payload.requestKey })));
+resolver.define(
+  'board.counterOffer',
+  boardOnly(async ({ payload, projectKey, context }) =>
+    counterOffer({ config: await boardConfig(projectKey), requestKey: payload.requestKey, price: payload.price, note: payload.note, accountId: context.accountId }),
+  ),
+);
+resolver.define('board.declineOffer', boardOnly(async ({ payload, projectKey }) => declineOffer({ config: await boardConfig(projectKey), requestKey: payload.requestKey, note: payload.note })));
 
 resolver.define(
   'board.ledger',
@@ -245,6 +264,11 @@ const clientOnly = (fn) =>
 resolver.define('client.view', clientOnly(({ requestKey, accountId }) => getClientView({ requestKey, accountId })));
 resolver.define('client.approve', clientOnly(({ requestKey, accountId, payload }) => approveOption({ requestKey, accountId, optionId: payload.optionId })));
 resolver.define('client.decline', clientOnly(({ requestKey, accountId, payload }) => declineOptions({ requestKey, accountId, note: payload.note })));
+resolver.define(
+  'client.offer',
+  clientOnly(({ requestKey, accountId, payload }) => makeOffer({ requestKey, accountId, optionId: payload.optionId, price: payload.price, note: payload.note })),
+);
+resolver.define('client.answerCounter', clientOnly(({ requestKey, accountId, payload }) => answerCounter({ requestKey, accountId, accept: Boolean(payload.accept) })));
 
 // The client view listens on its own request's channel only.
 resolver.define('client.live', clientOnly(({ requestKey }) => subscribeToken(requestChannel(requestKey))));

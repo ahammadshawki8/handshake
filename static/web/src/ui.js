@@ -66,3 +66,50 @@ export function JourneyTrack({ steps, current, done = false, busy = false }) {
     </ol>
   );
 }
+
+// A money amount both sides can set quickly: type it, nudge it, or slide it. Used for offers and counter-offers.
+export function MoneyDial({ id, label, value, onChange, max, step = 10, currency = 'USD' }) {
+  const n = Number(value) || 0;
+  const top = Math.max(max || 0, n, step);
+  const set = (v) => onChange(String(Math.max(0, Math.round(Number(v) * 100) / 100)));
+  return (
+    <div className="dial">
+      <label htmlFor={id} className="dial-label">{label}</label>
+      <div className="dial-row">
+        <button type="button" className="dial-step" onClick={() => set(n - step)} aria-label={`${step} less`}>-</button>
+        <span className="dial-amount">
+          <span className="dial-cur">{currency}</span>
+          <input id={id} type="number" inputMode="decimal" min={0} step={step} value={value} onChange={(e) => onChange(e.target.value)} />
+        </span>
+        <button type="button" className="dial-step" onClick={() => set(n + step)} aria-label={`${step} more`}>+</button>
+      </div>
+      <input className="dial-range" type="range" min={0} max={top} step={step} value={Math.min(n, top)} onChange={(e) => set(e.target.value)} aria-label={label} />
+    </div>
+  );
+}
+
+// The offers so far, as a short back-and-forth: the client on the left, the agency on the right.
+const OFFER_STATUS = { open: 'Waiting for an answer', countered: 'Countered', accepted: 'Accepted', declined: 'Declined', withdrawn: 'Replaced' };
+export function OfferLog({ offers, money, side = 'agency', title = 'Offers so far' }) {
+  if (!offers?.length) return null;
+  return (
+    <section className="offer-log" aria-label={title}>
+      <h4 className="offer-log-title">{title}</h4>
+      <ol>
+        {offers.map((o) => {
+          const mine = o.by === side;
+          return (
+            <li key={o.n} className={`offer-bubble ${o.by} ${mine ? 'mine' : 'theirs'} st-${o.status}`}>
+              <span className="offer-who">{o.by === 'client' ? (side === 'client' ? 'You' : o.name) : side === 'agency' ? 'You' : 'Your agency'}</span>
+              <b className="offer-amount">{money(o.price)}</b>
+              {o.optionTitle && <span className="offer-for">on "{o.optionTitle}"</span>}
+              {o.note && <span className="offer-note">"{o.note}"</span>}
+              {o.reply && <span className="offer-note">Reply: "{o.reply}"</span>}
+              <span className="offer-status">{OFFER_STATUS[o.status] || o.status}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}

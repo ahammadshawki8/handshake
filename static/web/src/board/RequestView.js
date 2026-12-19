@@ -8,21 +8,24 @@ import { call } from '../api';
 import { usd, hrs, ago, scopeName } from '../format';
 import { openNew } from '../links';
 import BalanceBar from './BalanceBar';
-import OptionCard from './OptionCard';
+import OptionCard, { titleAt } from './OptionCard';
 import QrCode from './QrCode';
+import OfferBuilder from './OfferBuilder';
+import Negotiation from './Negotiation';
 import BrandMark from '../BrandMark';
 import { Btn, JourneyTrack } from '../ui';
 
 const POLL_MS = 5000; // only when Forge Realtime is not available
 const SAFETY_POLL_MS = 20000; // with Realtime, a slow safety net
 
-const STEPS = ['Estimate the work', 'Review fair options', 'Send to the client', 'Client chooses', 'Plan and contract updated'];
+const STEPS = ['Estimate the work', 'Review fair options', 'Build your offer', 'Negotiate', 'Plan and contract updated'];
 
 // After the client approves (F7): applying, applied with what changed, or held with the reason.
 function DealResult({ request, who, chosen, onApplyAnyway, busy }) {
   const p = request.proposal;
   const deal = request.deal;
-  const title = `${who} chose: ${chosen ? chosen.title : 'an option'}`;
+  const negotiated = (p.offers || []).some((o) => o.optionId === p.chosenOptionId);
+  const title = `${negotiated ? `Agreed with ${who}` : `${who} chose`}: ${chosen ? chosen.title : 'an option'}`;
   if (deal?.status === 'held') {
     return (
       <SectionMessage appearance="warning" title={`${title}. Handshake held the deal`}>
@@ -61,6 +64,19 @@ function DealResult({ request, who, chosen, onApplyAnyway, busy }) {
         <Lozenge appearance="success">Agreed and applied</Lozenge>
         <h3>{title}</h3>
         <p className="subtle">Applied {ago(deal.appliedAt)}. The approved scope is now version {deal.baselineVersion}.</p>
+        {(() => {
+          const i = (p.clientOptions || []).findIndex((c) => c.id === p.chosenOptionId);
+          const o = p.options?.[i];
+          const rounds = (p.offers || []).filter((x) => x.optionId === p.chosenOptionId).length;
+          if (!o || (o.suggestedPrice === undefined && !rounds) || (o.suggestedPrice === o.price && !rounds)) return null;
+          return (
+            <p className="negotiated-line">
+              Agreed at {usd(o.price)}
+              {o.suggestedPrice !== undefined && o.suggestedPrice !== o.price ? `, Handshake suggested ${usd(o.suggestedPrice)}` : ''}
+              {rounds ? `, after ${rounds} offer${rounds === 1 ? '' : 's'}` : ''}.
+            </p>
+          );
+        })()}
         </div>
       </div>
       <ul className="deal-changes">
@@ -152,6 +168,8 @@ export default function RequestView({ requestKey, projectKey, onChanged, pulse =
   const [custom, setCustom] = useState({ keys: [], result: null });
   const [affected, setAffected] = useState(null);
   const [goodwill, setGoodwill] = useState({ open: false, reason: '' });
+  // The agency's offer: per option, is it sent, at what price, with what terms. 'own' is the agency's own swap.
+  const [picks, setPicks] = useState({});
   const [busy, setBusy] = useState(null);
   const lastStatus = useRef(null);
 
@@ -170,6 +188,7 @@ export default function RequestView({ requestKey, projectKey, onChanged, pulse =
       try {
         const t = await call('board.findTrades', { requestKey, summary, estimateH: Number(estimateH) });
         setTrades(t);
+        setPicks(Object.fromEntries(t.options.map((o) => [o.id, { included: true, price: String(o.price), terms: '' }])));
         setAffected(null);
         const keys = [...new Set([...t.options.flatMap((o) => o.swapped.map((s) => s.key)), ...t.blocked.map((b) => b.key)])];
         // Who is affected comes from Teamwork Graph and can take a few seconds; the options show first.
@@ -193,7 +212,7 @@ export default function RequestView({ requestKey, projectKey, onChanged, pulse =
         const draft = r.draft || r.proposal?.request;
         setName(draft?.summary || scopeName(r.summary));
         setHours(draft?.estimateH ? String(draft.estimateH) : '');
-        lastStatus.current = r.proposal ? `${r.proposal.status}/${r.deal?.status || ''}` : null;
+        lastStatus.current = r.proposal ? `${r.proposal.status}/${r.deal?.status || ''}/${r.proposal.offerCount || 0}` : null;
         if (draft?.estimateH) find(draft.summary, draft.estimateH);
       })
       .catch((e) => alive && setError(e.message));
@@ -211,7 +230,7 @@ export default function RequestView({ requestKey, projectKey, onChanged, pulse =
   const watching = request && !settled(request);
   const refresh = useCallback(async (force = false) => {
     const p = await call('board.proposal', { requestKey });
-    const now = p ? `${p.status}/${p.deal?.status || ''}` : null;
+    const now = p ? `${p.status}/${p.deal?.status || ''}/${p.offerCount || 0}` : null;
     if (p && (force || now !== lastStatus.current)) {
       lastStatus.current = now;
       const r = await load();
@@ -237,6 +256,7 @@ export default function RequestView({ requestKey, projectKey, onChanged, pulse =
   async function toggleCustom(key) {
     const keys = custom.keys.includes(key) ? custom.keys.filter((k) => k !== key) : [...custom.keys, key];
     setSelected(null);
+    setPicks(({ own, ...rest }) => rest); // a different swap is a different option: add it to the offer again
     if (!keys.length) return setCustom({ keys, result: null });
     setCustom({ keys, result: null, loading: true });
     try {
@@ -252,9 +272,13 @@ export default function RequestView({ requestKey, projectKey, onChanged, pulse =
     setBusy('send');
     setError(null);
     try {
-      await call('board.send', { requestKey, summary: trades.request.summary, estimateH: trades.request.estimateH });
+      const ownOn = custom.result?.ok && picks.own?.included;
+      const chosen = [...trades.options.map((o) => ({ id: o.id, ...(picks[o.id] || { included: true }) })), ...(ownOn ? [{ id: 'own', ...picks.own }] : [])]
+        .filter((x) => x.included)
+        .map((x) => ({ id: x.id, price: x.price, terms: x.terms }));
+      await call('board.send', { requestKey, summary: trades.request.summary, estimateH: trades.request.estimateH, picks: chosen, customKeys: ownOn ? custom.keys : [] });
       const r = await load();
-      lastStatus.current = r.proposal ? `${r.proposal.status}/${r.deal?.status || ''}` : null;
+      lastStatus.current = r.proposal ? `${r.proposal.status}/${r.deal?.status || ''}/${r.proposal.offerCount || 0}` : null;
       onChanged();
     } catch (e) {
       setError(e.message);
@@ -276,6 +300,47 @@ export default function RequestView({ requestKey, projectKey, onChanged, pulse =
     } finally {
       setBusy(null);
     }
+  }
+
+  async function negotiate(name, fn) {
+    setBusy(name);
+    setError(null);
+    try {
+      await fn();
+      lastStatus.current = null;
+      await load();
+      onChanged();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(null);
+    }
+  }
+  const acceptOffer = () => negotiate('accept', () => call('board.acceptOffer', { requestKey }));
+  const counterOffer = (price, note) => negotiate('counter', () => call('board.counterOffer', { requestKey, price, note }));
+  const declineOffer = (note) => negotiate('decline', () => call('board.declineOffer', { requestKey, note }));
+
+  function openBroker(prompt) {
+    rovo.open({ type: 'forge', agentKey: 'scope-broker', agentName: 'Scope Broker', prompt }).catch(() => setError('Rovo is not available on this site.'));
+  }
+  function askBrokerCounter(offer, counter) {
+    const p = request.proposal;
+    const title = (p.clientOptions || []).find((c) => c.id === offer.optionId)?.title;
+    const past = request.pricing?.past;
+    openBroker(
+      [
+        `Client request ${requestKey} on project ${projectKey}: "${p.request.summary}", estimated at ${hrs(p.request.estimateH)} at USD ${request.pricing?.rate}/h.`,
+        `We offered "${title}" at ${usd(offer.listPrice)}. ${offer.name} offered ${usd(offer.price)}${offer.note ? ` and wrote: "${offer.note}"` : ''}.`,
+        counter ? `I am thinking of countering at ${usd(counter)}.` : '',
+        past?.deals ? `On this project, agreed prices averaged ${Math.round(past.ratio * 100)}% of the suggestion over ${past.deals} deals.` : '',
+        'Suggest a fair counter-offer with one line of reasoning I can send to the client.',
+      ].filter(Boolean).join(' '),
+    );
+  }
+  function draftTerms(row) {
+    openBroker(
+      `Client request ${requestKey} on project ${projectKey}: "${trades.request.summary}". We will offer "${row.title}"${row.priceEditable ? ` for ${usd(Number(row.price) || 0)}` : ''}. Draft one or two short sentences of contract terms for this option in plain words for the client (for example payment timing or what is included). No hours or rates.`,
+    );
   }
 
   async function applyAnyway() {
@@ -362,6 +427,20 @@ export default function RequestView({ requestKey, projectKey, onChanged, pulse =
 
       {!gaveGoodwill && <ProposalBanner request={request} onResend={send} onApplyAnyway={applyAnyway} busy={busy === 'send' || busy === 'apply'} />}
 
+      {status === 'sent' && (
+        <Negotiation
+          key={(request.proposal.offers || []).length}
+          proposal={request.proposal}
+          pricing={request.pricing}
+          who={approverNames || 'The client'}
+          onAccept={acceptOffer}
+          onCounter={counterOffer}
+          onDecline={declineOffer}
+          onAskBroker={askBrokerCounter}
+          busy={busy}
+        />
+      )}
+
       {!locked && (
         <section className="prepare" aria-label="Size the request">
           <h3 className="step-title"><span className="step-n">1</span> How much work is it?</h3>
@@ -397,7 +476,7 @@ export default function RequestView({ requestKey, projectKey, onChanged, pulse =
             addedLabel={`${trades.request.summary}, ${hrs(trades.request.estimateH)}`}
             releasedH={pick?.releasedH || 0}
             paidH={pick?.payH || 0}
-            paidUSD={pick?.price || 0}
+            paidUSD={pick ? (pick === custom.result?.option ? Number(picks.own?.price ?? pick.price) : Number(picks[pick.id]?.price ?? pick.price)) || 0 : 0}
             deferred={pick?.kind === 'defer'}
           />
 
@@ -410,7 +489,16 @@ export default function RequestView({ requestKey, projectKey, onChanged, pulse =
           </div>
           <div className="options">
             {trades.options.map((o) => (
-              <OptionCard key={o.id} option={o} affected={affected} selected={!custom.result?.ok && selected === o.id} onSelect={() => { setCustom({ keys: [], result: null }); setSelected(o.id); }} />
+              <OptionCard
+                key={o.id}
+                option={o}
+                affected={affected}
+                selected={!custom.result?.ok && selected === o.id}
+                onSelect={() => { setCustom({ keys: [], result: null }); setSelected(o.id); }}
+                included={picks[o.id]?.included ?? true}
+                onInclude={(included) => setPicks({ ...picks, [o.id]: { ...(picks[o.id] || { price: String(o.price), terms: '' }), included } })}
+                price={picks[o.id]?.price}
+              />
             ))}
           </div>
 
@@ -453,23 +541,44 @@ export default function RequestView({ requestKey, projectKey, onChanged, pulse =
               )}
               {custom.result?.ok && (
                 <div className="custom-ok">
-                  <OptionCard option={custom.result.option} affected={affected} selected onSelect={() => {}} />
+                  <OptionCard
+                    option={custom.result.option}
+                    affected={affected}
+                    selected
+                    onSelect={() => {}}
+                    included={Boolean(picks.own?.included)}
+                    onInclude={(included) => setPicks({ ...picks, own: { price: String(custom.result.option.price), terms: '', ...(picks.own || {}), included } })}
+                    price={picks.own?.included ? picks.own.price : undefined}
+                  />
                   {custom.result.pulledIn.length > 0 && <p className="note">Also moves {custom.result.pulledIn.map((p) => p.summary).join(', ')}, which depend on your pick.</p>}
                 </div>
               )}
             </section>
           )}
 
-          {status !== 'sent' && status !== 'void' && (
-            <div className="send-bar">
-              <h3 className="step-title"><span className="step-n">3</span> Send to the client</h3>
-              <span className="subtle send-text">
-                {approverNames ? `${approverNames} will see these ${trades.options.length} options in plain words, without hours or rates.` : 'Add the client approver in Handshake setup first.'}
-              </span>
-              <Btn disabled={!approverNames} loading={busy === 'send'} onClick={send}>
-                Send to client
-              </Btn>
-            </div>
+          {status !== 'void' && (
+            <OfferBuilder
+              rows={[
+                ...trades.options.map((o) => ({
+                  id: o.id,
+                  title: titleAt(o, picks[o.id]?.price),
+                  suggested: o.price,
+                  priceEditable: o.kind !== 'defer',
+                  included: picks[o.id]?.included ?? true,
+                  price: picks[o.id]?.price ?? String(o.price),
+                  terms: picks[o.id]?.terms ?? '',
+                })),
+                ...(custom.result?.ok && picks.own
+                  ? [{ id: 'own', own: true, title: titleAt(custom.result.option, picks.own.price), suggested: custom.result.option.price, priceEditable: true, included: Boolean(picks.own.included), price: picks.own.price, terms: picks.own.terms || '' }]
+                  : []),
+              ]}
+              approverNames={approverNames}
+              onChange={(id, patch) => setPicks((all) => ({ ...all, [id]: { ...(all[id] || {}), ...patch } }))}
+              onSend={send}
+              onDraftTerms={draftTerms}
+              busy={busy === 'send'}
+              resend={status === 'sent'}
+            />
           )}
           <div className="goodwill-row">
             {!goodwill.open ? (
@@ -496,14 +605,6 @@ export default function RequestView({ requestKey, projectKey, onChanged, pulse =
               </div>
             )}
           </div>
-          {status === 'sent' && (
-            <div className="send-bar">
-              <span className="subtle">Changed the estimate or the plan? Sending again replaces the options the client sees.</span>
-              <Btn kind="secondary" loading={busy === 'send'} onClick={send}>
-                Send updated options
-              </Btn>
-            </div>
-          )}
         </>
       )}
     </div>

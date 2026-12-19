@@ -11,7 +11,7 @@ import { PageHeader } from '../ui';
 import { useLive, useClock } from '../live';
 
 const STATE = {
-  sent: { label: 'Options sent', appearance: 'inprogress' },
+  sent: { label: 'With the client', appearance: 'inprogress' },
   approved: { label: 'Agreed', appearance: 'success' },
   void: { label: 'Needs fresh options', appearance: 'moved' },
   declined: { label: 'Declined', appearance: 'removed' },
@@ -96,7 +96,13 @@ export default function TradeBoard({ context }) {
         {r.key} · {r.reporter?.displayName || 'Client'} · {ago(r.created)}
         {r.statusCategory === 'done' ? ` · ${r.status}` : ''}
       </span>
-      {r.proposal && STATE[r.proposal.status] && <Lozenge appearance={STATE[r.proposal.status].appearance}>{STATE[r.proposal.status].label}</Lozenge>}
+      {r.proposal?.status === 'sent' && r.proposal.openOffer ? (
+        <span className={`pill ${r.proposal.openOffer.by === 'client' ? 'pill-offer' : 'pill-wait'}`}>
+          {r.proposal.openOffer.by === 'client' ? `Offer in: ${usd(r.proposal.openOffer.price)}` : `Countered ${usd(r.proposal.openOffer.price)}`}
+        </span>
+      ) : (
+        r.proposal && STATE[r.proposal.status] && <Lozenge appearance={STATE[r.proposal.status].appearance}>{STATE[r.proposal.status].label}</Lozenge>
+      )}
     </button>
   );
   return (
@@ -131,7 +137,7 @@ export default function TradeBoard({ context }) {
           {showClosed && closed.map(item)}
         </nav>
         <section className="board-main">
-          {active ? <RequestView key={active} requestKey={active} projectKey={board.projectKey} onChanged={load} pulse={pulse} live={live} boardSignal={(() => { const r = board.requests.find((x) => x.key === active); return r ? `${r.proposal?.status || ''}/${r.statusCategory || ''}` : ''; })()} /> : <p className="subtle">Pick a request.</p>}
+          {active ? <RequestView key={active} requestKey={active} projectKey={board.projectKey} onChanged={load} pulse={pulse} live={live} boardSignal={(() => { const r = board.requests.find((x) => x.key === active); return r ? `${r.proposal?.status || ''}/${r.statusCategory || ''}/${r.proposal?.offerCount || 0}` : ''; })()} /> : <p className="subtle">Pick a request.</p>}
         </section>
       </div>
       )}

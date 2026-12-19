@@ -21,20 +21,36 @@ export default function BalanceBar({ addedH = 0, addedLabel = 'New work', releas
           <g className="bal-pan-left">
             <line x1="100" y1="89" x2="100" y2="60" className="bal-string" />
             <rect x="30" y="20" width="140" height="40" rx="6" className={`bal-pan ${deferred ? 'empty' : 'added'}`} />
-            <text x="100" y="37" textAnchor="middle" className="bal-k">{deferred ? 'Later' : 'Added'}</text>
-            <text x="100" y="53" textAnchor="middle" className="bal-v">{deferred ? 'phase 2' : hrs(addedH)}</text>
+            <text x="100" y="35" textAnchor="middle" className="bal-k">{deferred ? 'Later' : 'Added'}</text>
+            <text x="100" y="51" textAnchor="middle" className="bal-v">{deferred ? 'phase 2' : hrs(addedH)}</text>
           </g>
           <g className="bal-pan-right">
             <line x1="460" y1="89" x2="460" y2="60" className="bal-string" />
-            <rect x="390" y="20" width="140" height="40" rx="6" className="bal-pan right" />
-            <rect x="390" y="20" width={right > 0 ? (140 * releasedH) / right : 0} height="40" rx="6" className="bal-fill released" />
-            <text x="460" y="37" textAnchor="middle" className="bal-k">{releasedH > 0 && paidH > 0 ? 'Released + paid' : paidH > 0 ? 'Paid' : 'Released'}</text>
-            <text x="460" y="53" textAnchor="middle" className="bal-v">{releasedH > 0 && paidH > 0 ? `${hrs(releasedH)} + ${usd(paidUSD)}` : paidH > 0 ? usd(paidUSD) : hrs(releasedH)}</text>
+            <rect x="390" y="20" width="140" height="40" rx="6" className={`bal-pan right ${right > 0 ? 'filled' : ''}`} />
+            {/* What the right pan is made of: one thin strip along its floor, green for hours released, orange for paid. */}
+            {right > 0 && (
+              <g className="bal-mix">
+                <clipPath id="bal-pan-clip">
+                  <rect x="390" y="20" width="140" height="40" rx="6" />
+                </clipPath>
+                <g clipPath="url(#bal-pan-clip)">
+                  <rect x="390" y="55" width={(140 * releasedH) / right} height="5" className="bal-strip released" />
+                  <rect x={390 + (140 * releasedH) / right} y="55" width={(140 * paidH) / right} height="5" className="bal-strip paid" />
+                </g>
+              </g>
+            )}
+            <text x="460" y="35" textAnchor="middle" className="bal-k">{releasedH > 0 && paidH > 0 ? 'Released + paid' : paidH > 0 ? 'Paid' : 'Released'}</text>
+            <text x="460" y="51" textAnchor="middle" className="bal-v">{releasedH > 0 && paidH > 0 ? `${hrs(releasedH)} + ${usd(paidUSD)}` : paidH > 0 ? usd(paidUSD) : hrs(releasedH)}</text>
           </g>
         </g>
       </svg>
       <figcaption>
         <span className="bal-left-label">{addedLabel}</span>
+        {releasedH > 0 && paidH > 0 && (
+          <span className="bal-legend">
+            <i className="released" aria-hidden="true" />Released <i className="paid" aria-hidden="true" />Paid
+          </span>
+        )}
         <span className={`bal-state ${level ? 'ok' : ''}`}>{state}</span>
       </figcaption>
     </figure>

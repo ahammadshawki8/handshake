@@ -55,6 +55,15 @@ async function taskTypeId(projectKey) {
   return (types.find((t) => t.name === 'Task') || types[0]).id;
 }
 
+// How the price was reached, in one line for the annex: "Listed at USD 360, agreed at USD 300 after 3 offers."
+export function negotiated(proposal, option) {
+  const offers = (proposal.offers || []).filter((o) => o.optionId === proposal.chosenOptionId);
+  const listed = option.suggestedPrice;
+  if (!offers.length && (listed === undefined || listed === option.price)) return null;
+  const rounds = offers.length ? ` after ${offers.length} offer${offers.length === 1 ? '' : 's'}` : '';
+  return `Suggested at ${usd(listed ?? option.price)}, agreed at ${usd(option.price)}${rounds}.`;
+}
+
 function annexBody({ config, proposal, option, client, approverName, request, task, contract }) {
   const moved = option.swapped.map((s) => `<li>${esc(s.summary)}</li>`).join('');
   return [
@@ -67,6 +76,8 @@ function annexBody({ config, proposal, option, client, approverName, request, ta
     `<tr><th>Added</th><td>${esc(proposal.request.summary)}${option.kind === 'defer' ? ' (planned for phase 2)' : ''}</td></tr>`,
     option.swapped.length ? `<tr><th>Moved to phase 2</th><td><ul>${moved}</ul></td></tr>` : '',
     `<tr><th>Price</th><td>${esc(usd(config.price))} before, ${esc(usd(config.price + option.price))} after</td></tr>`,
+    negotiated(proposal, option) ? `<tr><th>Negotiated</th><td>${esc(negotiated(proposal, option))}</td></tr>` : '',
+    option.terms ? `<tr><th>Terms</th><td>${esc(option.terms)}</td></tr>` : '',
     '</tbody></table>',
     '<h2>Reference</h2>',
     `<p>Jira request ${esc(proposal.requestKey)}, proposal ${esc(proposal.number)}, approval ${esc(proposal.approvalId || '')}${task ? `, new work item ${esc(task)}` : ''}. Clause 4.4 of the contract makes this annex part of it.</p>`,
@@ -196,6 +207,9 @@ export async function applyDeal({ requestKey, approvalId, force = false }) {
       releasedH: option.releasedH,
       paidH: option.payH,
       paidUSD: option.price,
+      suggestedUSD: option.kind === 'defer' ? 0 : option.suggestedPrice ?? option.price,
+      offers: (proposal.offers || []).filter((o) => o.optionId === proposal.chosenOptionId).length,
+      terms: option.terms || null,
       recoveredUSD: option.kind === 'defer' ? 0 : proposal.request.estimateH * config.rate,
       swapped: option.swapped.map((s) => s.key),
       addedKey: deal.steps.task,
@@ -315,13 +329,17 @@ export async function applyGoodwill({ config, requestKey, summary, estimateH, re
 
 // Ledger totals for one project (Plan.md F11). "Covered" is extra work the client pays for or trades for: before
 // Handshake, this was the unpaid work. Goodwill is the work the agency chose to give away, with its reasons.
+const negotiatedOff = (e) => (e.kind === 'goodwill' || !(Number(e.suggestedUSD) > 0) ? 0 : Math.max(0, Number(e.suggestedUSD) - Number(e.paidUSD || 0)));
+
 export function ledgerTotals(entries, config) {
   const sum = (f) => entries.reduce((s, e) => s + (Number(f(e)) || 0), 0);
   const agreed = entries.filter((e) => e.kind !== 'goodwill');
   return {
     deals: agreed.length,
     goodwillCount: entries.length - agreed.length,
-    coveredUSD: sum((e) => (e.kind === 'goodwill' || e.kind === 'defer' ? 0 : e.addedH * config.rate)),
+    // A price agreed below Handshake's suggestion leaves part of the work unpaid: that part is not "covered".
+    coveredUSD: sum((e) => (e.kind === 'goodwill' || e.kind === 'defer' ? 0 : e.addedH * config.rate - negotiatedOff(e))),
+    negotiatedOffUSD: sum(negotiatedOff),
     paidUSD: sum((e) => e.paidUSD),
     tradedH: sum((e) => e.releasedH),
     deferredH: sum((e) => (e.kind === 'defer' ? e.addedH : 0)),

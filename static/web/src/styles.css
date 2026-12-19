@@ -166,24 +166,38 @@ label.field { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color:
 .bal-string { stroke: var(--hs-subtlest); stroke-width: 1.5; }
 .bal-pan { fill: var(--hs-neutral); stroke: var(--hs-border); }
 .bal-pan.added { fill: var(--hs-money-bg); stroke: var(--ds-border-accent-orange, #e56910); }
-.bal-pan.right { fill: var(--hs-money-bg); }
+.bal-pan.right { fill: var(--hs-raised); }
+.bal-pan.right.filled { stroke: var(--hs-subtlest); }
+.bal-strip { transition: width 600ms var(--hs-ease), x 600ms var(--hs-ease); }
+.bal-strip.released { fill: var(--hs-agreed-bold); }
+.bal-strip.paid { fill: var(--hs-brand); }
 .bal-pan.empty { fill: var(--hs-neutral); stroke-dasharray: 4 3; }
-.bal-fill.released { fill: var(--hs-agreed-bg); stroke: var(--hs-agreed-bold); transition: width 600ms var(--hs-ease); }
 .bal-k { font-size: 11px; fill: var(--hs-subtle); }
 .bal-v { font-size: 14px; font-weight: 600; fill: var(--hs-text); }
 .balance figcaption { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--hs-subtle); margin-top: 6px; }
 .bal-state { font-weight: 600; color: var(--hs-money); }
+.bal-legend { display: inline-flex; gap: 6px; align-items: center; }
+.bal-legend i { width: 10px; height: 4px; border-radius: 2px; }
+.bal-legend i.released { background: var(--hs-agreed-bold); }
+.bal-legend i.paid { background: var(--hs-brand); margin-left: 6px; }
 .bal-state.ok { color: var(--hs-agreed); }
 
 
 /* Option cards */
 .options { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
 .option {
-  display: grid; gap: 8px; align-content: start; text-align: left; padding: 16px; border-radius: var(--hs-radius-lg);
-  border: 1px solid var(--hs-border); background: var(--hs-raised); color: inherit; font: inherit; cursor: pointer;
-  box-shadow: var(--hs-shadow); transition: border-color 180ms, box-shadow 180ms, transform 220ms var(--hs-ease);
+  display: grid; grid-template-rows: 1fr auto; border-radius: var(--hs-radius-lg); overflow: hidden;
+  border: 1px solid var(--hs-border); background: var(--hs-raised); color: inherit;
+  box-shadow: var(--hs-shadow); transition: border-color 180ms, box-shadow 180ms, transform 220ms var(--hs-ease), opacity 220ms;
   animation: hs-rise 420ms var(--hs-ease) both;
 }
+.option-main { display: grid; gap: 8px; align-content: start; text-align: left; padding: 16px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.option-main:focus-visible { outline: 2px solid var(--ds-border-focused, #388bff); outline-offset: -2px; }
+.option.left-out { opacity: .55; }
+.option.left-out:hover { opacity: .8; }
+.option-include { display: flex; gap: 8px; align-items: center; padding: 8px 16px; border-top: 1px solid var(--hs-border); background: var(--hs-sunken); font-size: 12px; font-weight: 600; color: var(--hs-subtle); cursor: pointer; }
+.option-include input { accent-color: var(--hs-brand); width: 16px; height: 16px; margin: 0; }
+.option-was { display: block; font-size: 11px; font-weight: 400; color: var(--hs-subtlest); text-decoration: line-through; text-align: right; }
 .options .option:nth-child(2) { animation-delay: 60ms; }
 .options .option:nth-child(3) { animation-delay: 120ms; }
 .options .option:nth-child(4) { animation-delay: 180ms; }
@@ -458,3 +472,136 @@ body { -webkit-font-smoothing: antialiased; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+
+/* ---- Negotiation: the agency's offer, offers and counter-offers (both sides) ---- */
+.pill-own { margin-left: 6px; background: var(--hs-brand-soft); color: var(--hs-brand-text); }
+.pill-offer { background: var(--hs-brand); color: #fff; font-weight: 700; }
+.pill-wait { background: var(--hs-brand-soft); color: var(--hs-brand-text); }
+@media (prefers-reduced-motion: no-preference) { .pill-offer { animation: hs-ping 1.6s ease-out 2; } }
+@keyframes hs-ping { 0% { box-shadow: 0 0 0 0 var(--hs-brand-line); } 100% { box-shadow: 0 0 0 8px transparent; } }
+
+/* Step 3: build your offer */
+.builder { display: grid; gap: 14px; padding: 20px; border-radius: var(--hs-radius-lg); background: var(--hs-sunken); }
+.builder-head p { margin: 4px 0 0; }
+.builder-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.builder-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto 120px; gap: 8px 14px; align-items: center;
+  padding: 12px 14px; border-radius: var(--hs-radius); background: var(--hs-raised); border: 1px solid var(--hs-border);
+  transition: opacity 200ms, border-color 200ms;
+}
+.builder-row.on { border-color: var(--hs-brand-line); }
+.builder-row.off { opacity: .6; }
+.builder-pick { display: flex; gap: 10px; align-items: center; cursor: pointer; min-width: 0; }
+.builder-pick input { accent-color: var(--hs-brand); width: 18px; height: 18px; margin: 0; flex: none; }
+.builder-pick b { font-weight: 600; }
+.builder-price { display: flex; align-items: center; gap: 6px; }
+.builder-cur { font-size: 12px; font-weight: 700; color: var(--hs-subtle); }
+.builder-price input {
+  width: 104px; font: inherit; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right;
+  padding: 6px 8px; border-radius: 8px; border: 1px solid var(--hs-border); background: var(--hs-surface); color: inherit;
+}
+.builder-price input:focus { outline: 2px solid var(--hs-brand); outline-offset: 0; border-color: transparent; }
+.builder-hint { text-align: right; }
+.builder-terms { grid-column: 1 / -1; display: grid; gap: 4px; justify-items: start; padding-left: 28px; }
+.builder-terms .field { width: 100%; }
+.builder-terms textarea, .counter textarea { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--hs-border); background: var(--hs-surface); color: inherit; resize: vertical; }
+.builder-foot { display: flex; gap: 12px 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.builder-foot .subtle { flex: 1; min-width: 220px; }
+@media (max-width: 600px) {
+  .builder-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .builder-hint { grid-column: 1 / -1; text-align: left; padding-left: 28px; }
+}
+
+/* The negotiation table on the Trade Board */
+.negotiation { display: grid; gap: 14px; }
+.table-empty { padding: 12px 16px; border-radius: var(--hs-radius); border: 1px dashed var(--hs-border); }
+.incoming {
+  display: grid; gap: 14px; padding: 20px; border-radius: var(--hs-radius-lg); background: var(--hs-raised);
+  border: 2px solid var(--hs-brand); box-shadow: var(--hs-shadow-pop);
+}
+@media (prefers-reduced-motion: no-preference) { .incoming, .cv-counter { animation: hs-deal-in 520ms cubic-bezier(.3, 1.4, .5, 1) both; } }
+@keyframes hs-deal-in { 0% { transform: translateY(14px) scale(.96); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.incoming-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.incoming-eyebrow { display: inline-flex; gap: 8px; align-items: center; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--hs-brand-text); }
+.incoming-eyebrow i { width: 8px; height: 8px; border-radius: 50%; background: var(--hs-brand); }
+@media (prefers-reduced-motion: no-preference) { .incoming-eyebrow i { animation: hs-beat 1.2s ease-in-out infinite; } }
+.incoming-trade { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.trade-side { display: grid; gap: 4px; align-content: start; padding: 14px 16px; border-radius: var(--hs-radius); background: var(--hs-sunken); min-width: 0; }
+.trade-k { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--hs-subtle); }
+.trade-amount { font-size: 30px; line-height: 36px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--hs-text); }
+.trade-what { font-size: 16px; line-height: 22px; font-weight: 600; }
+.trade-swap { align-self: center; font-size: 12px; font-weight: 700; color: var(--hs-subtlest); text-transform: uppercase; }
+@media (max-width: 600px) { .incoming-trade { grid-template-columns: minmax(0, 1fr); } .trade-swap { justify-self: center; } }
+.incoming-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.incoming .note, .counter .note { margin: 0; }
+.counter { display: grid; gap: 12px; padding-top: 12px; border-top: 1px solid var(--hs-border); }
+.waiting-counter { display: grid; gap: 4px; padding: 14px 16px; border-radius: var(--hs-radius); border: 1px solid var(--hs-brand-line); background: var(--hs-brand-soft); }
+.negotiated-line { margin: 4px 0 0; font-weight: 600; color: var(--hs-agreed); }
+
+/* The gap between two prices */
+.gap { padding: 22px 8px 4px; }
+.gap-track { position: relative; height: 6px; border-radius: 3px; background: var(--hs-neutral); }
+.gap-span { position: absolute; top: 0; height: 6px; border-radius: 3px; background: var(--hs-brand-line); transition: left 300ms var(--hs-ease), width 300ms var(--hs-ease); }
+.gap-mark { position: absolute; top: -22px; transform: translateX(-50%); font-size: 11px; font-weight: 700; white-space: nowrap; color: var(--hs-subtle); transition: left 300ms var(--hs-ease); }
+.gap-mark i { position: absolute; left: 50%; top: 18px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; border: 2px solid var(--hs-surface); background: var(--hs-subtle); }
+.gap-mark.yours { color: var(--hs-text); }
+.gap-mark.yours i { background: var(--hs-ink); }
+.gap-mark.theirs { color: var(--hs-brand-text); }
+.gap-mark.theirs i { background: var(--hs-brand); }
+.gap-mark.counter { top: 14px; color: var(--hs-agreed); }
+.gap-mark.counter i { top: -10px; background: var(--hs-agreed-bold); }
+
+/* Money dial */
+.dial { display: grid; gap: 8px; }
+.dial-label { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--hs-subtle); }
+.dial-row { display: flex; gap: 8px; align-items: center; }
+.dial-step {
+  width: 36px; height: 36px; flex: none; border-radius: 50%; border: 1px solid var(--hs-border); background: var(--hs-raised);
+  font: inherit; font-size: 18px; font-weight: 600; color: var(--hs-text); cursor: pointer; transition: transform 120ms, background 120ms;
+}
+.dial-step:hover { background: var(--hs-neutral); }
+.dial-step:active { transform: scale(.92); }
+.dial-amount { flex: 1; display: flex; align-items: baseline; gap: 6px; padding: 4px 12px; border-radius: 10px; border: 1px solid var(--hs-border); background: var(--hs-surface); min-width: 0; }
+.dial-amount:focus-within { outline: 2px solid var(--hs-brand); border-color: transparent; }
+.dial-cur { font-size: 13px; font-weight: 700; color: var(--hs-subtle); }
+.dial-amount input { width: 100%; min-width: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 26px; line-height: 34px; font-weight: 700; font-variant-numeric: tabular-nums; outline: none; }
+.dial-range { width: 100%; accent-color: var(--hs-brand); }
+
+/* The back-and-forth */
+.offer-log { display: grid; gap: 8px; }
+.offer-log-title { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--hs-subtle); }
+.offer-log ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.offer-bubble {
+  display: grid; gap: 2px; max-width: min(420px, 86%); padding: 10px 14px; border-radius: 14px; font-size: 13px;
+  background: var(--hs-sunken); border: 1px solid var(--hs-border);
+}
+.offer-bubble.mine { justify-self: end; border-bottom-right-radius: 4px; background: var(--hs-brand-soft); border-color: var(--hs-brand-line); }
+.offer-bubble.theirs { justify-self: start; border-bottom-left-radius: 4px; }
+.offer-who { font-size: 11px; font-weight: 700; color: var(--hs-subtle); }
+.offer-amount { font-size: 18px; font-variant-numeric: tabular-nums; }
+.offer-for, .offer-note { color: var(--hs-subtle); }
+.offer-status { font-size: 11px; font-weight: 600; color: var(--hs-subtlest); }
+.offer-bubble.st-accepted { border-color: var(--hs-agreed-bold); background: var(--hs-agreed-bg); }
+.offer-bubble.st-accepted .offer-status { color: var(--hs-agreed); }
+.offer-bubble.st-countered .offer-amount, .offer-bubble.st-declined .offer-amount, .offer-bubble.st-withdrawn .offer-amount { text-decoration: line-through; text-decoration-thickness: 1px; color: var(--hs-subtle); }
+.offer-bubble.st-open { box-shadow: 0 0 0 2px var(--hs-brand-line); }
+
+/* Client side */
+.cv-counter { display: grid; gap: 12px; padding: 18px; border-radius: 16px; border: 2px solid var(--hs-brand); background: var(--hs-raised); box-shadow: var(--hs-shadow-pop); }
+.cv-counter-amount { display: grid; gap: 2px; }
+.cv-counter-amount b { font-size: 32px; line-height: 38px; font-variant-numeric: tabular-nums; }
+.cv-counter-amount span { color: var(--hs-subtle); font-size: 15px; }
+.cv-row-split { justify-content: stretch; }
+.cv-row-split > * { flex: 1; }
+.cv-pending { display: grid; gap: 4px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--hs-brand-line); background: var(--hs-brand-soft); }
+.cv-terms { font-size: 14px; color: var(--hs-text) !important; padding-left: 10px; border-left: 3px solid var(--hs-brand-line); }
+.cv-offer { display: grid; gap: 12px; padding: 18px; border-radius: 16px; border: 1px solid var(--hs-border); background: var(--hs-raised); box-shadow: var(--hs-shadow); }
+@media (prefers-reduced-motion: no-preference) { .cv-offer { animation: hs-rise 360ms var(--hs-ease) both; } }
+.cv-trade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+@media (max-width: 520px) { .cv-trade { grid-template-columns: minmax(0, 1fr); } }
+.cv-label { font-size: 14px; color: var(--hs-subtle); }
+.cv-textarea { font: inherit; font-size: 16px; padding: 10px; border-radius: 8px; border: 1px solid var(--hs-border); background: var(--hs-surface); color: inherit; }
+.cv .quote { margin: 0; }
+
+.chain.negotiated { color: var(--hs-brand-text); font-weight: 600; }
