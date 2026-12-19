@@ -12,12 +12,26 @@ Everything below runs on your dev site, one-atlas-l9q7i, which has the redesign 
 
 Write anything you want changed in the **Notes** line under each step (or just tell Claude in chat), then say "review done".
 
-**A. Setup (Jira settings > Apps > Handshake setup)**
+**A. Setup**
+
+Where: click the **gear** at the top right of Jira, then **Marketplace apps** (under "Jira admin settings"). In the left menu, under **Apps**, click **Handshake setup**. On your dev site it carries a grey DEV tag; judges on production will not see that tag.
+
+![Gear menu: Marketplace apps](docs/img/nav-1-gear-menu.png)
+
+![Left menu: Apps > Handshake setup](docs/img/nav-2-handshake-setup-menu.png)
+
 - [ ] The page opens straight on the ready sample: green "The sample is ready" box, **Open the Trade Board** (black) and **Reset the sample**.
 - [ ] The brand mark (two linked diamonds, one orange) sits left of "Setup"; the chosen card has an orange outline.
 - Notes:
 
-**B. Trade Board (Open the Trade Board)**
+**B. Trade Board**
+
+Where: the black **Open the Trade Board** button on the setup page. Or open the project **[Sample] Northwind Bakery website**; in the tab row under the project name, click **More**, then **Handshake** (last item).
+
+![Setup page: Open the Trade Board](docs/img/nav-3-setup-ready.png)
+
+![Project tabs: More > Handshake](docs/img/nav-4-project-more-handshake.png)
+
 - [ ] Header: HANDSHAKE eyebrow, green **Live** badge, "Trade Board", Requests and Ledger tabs.
 - [ ] The five-step track sits under the request; step 1 is orange.
 - [ ] Type `12`, **Find fair options**: the balance bar tips, the four cards slide in one after another, the track moves to step 2.
@@ -34,8 +48,16 @@ Write anything you want changed in the **Notes** line under each step (or just t
 
 **D. Ledger, issue panel, gadget**
 - [ ] Ledger tab: USD 360 hero with an orange edge, four tiles, one row.
-- [ ] Open NWB-8 Blog > Handshake scope: "Moved to phase 2" with the agreement link.
-- [ ] Dashboards > **Handshake demo**: the Scope health gadget shows USD 360 and the sample project row with a Trade Board link.
+- [ ] Open NWB-8 Blog (search `NWB-8` in the top search bar). Scroll the left column below "Confluence content" to the **Handshake scope** panel: "Moved to phase 2" with the agreement link.
+
+![Issue view: Handshake scope panel, below Confluence content](docs/img/nav-5-issue-panel.png)
+
+- [ ] Left sidebar > **Dashboards** > **Handshake demo** (also under Starred): the Scope health gadget shows USD 360 and the sample project row with a Trade Board link.
+
+![Dashboards list: Handshake demo](docs/img/nav-6-dashboards-list.png)
+
+![The Scope health gadget (before the journey it shows USD 0 and "1 to size")](docs/img/nav-7-gadget.png)
+
 - Notes:
 
 **E. Out-of-date approval (optional, 3 minutes)**

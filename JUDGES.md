@@ -22,7 +22,12 @@ Handshake acts as the app for setup, so there is no "Allow access" prompt. Setup
 
 ## 3. Create the sample (1 minute)
 
-1. Go to **Jira settings (gear) > Apps > Handshake setup** (left menu).
+1. Click the **gear** at the top right of Jira, then **Marketplace apps** (under "Jira admin settings"). In the left menu, under **Apps**, click **Handshake setup**.
+
+   ![Gear menu: Marketplace apps](docs/img/nav-1-gear-menu.png)
+
+   ![Left menu: Apps > Handshake setup](docs/img/nav-2-handshake-setup-menu.png)
+
 2. Click **Try with sample data**, then **Create sample data**. Eleven steps tick off one by one, then **The sample is ready** appears with an **Open the Trade Board** button.
 3. You get:
    - **[Sample] Northwind Bakery website** (key `NWB`): a USD 3,000 fixed-price website, 13 estimated tasks, 100 hours in total. Blog, Newsletter signup, Instagram feed, Store locator and Payment form are optional. Online checkout depends on Payment form.
@@ -36,7 +41,12 @@ If your site already uses these keys, Handshake picks the next free ones (for ex
 ## 4. The golden journey
 
 ### Step 1: the agency sees fair options (Trade Board)
-1. Click **Open the Trade Board** in setup (or open the project **[Sample] Northwind Bakery website** and click **Handshake** in the project tabs). The **Trade Board** opens on Sam's request. A track at the top shows the five steps of the journey, and a green **Live** badge shows live updates are on.
+1. Click **Open the Trade Board** in setup (or open the project **[Sample] Northwind Bakery website**; in the tab row under the project name, click **More**, then **Handshake**). The **Trade Board** opens on Sam's request. A track at the top shows the five steps of the journey, and a green **Live** badge shows live updates are on.
+
+   ![Setup page: Open the Trade Board](docs/img/nav-3-setup-ready.png)
+
+   ![Project tabs: More > Handshake](docs/img/nav-4-project-more-handshake.png)
+
 2. In **Your estimate (hours)** type `12`, then click **Find fair options**.
 3. Expect exactly these four options, worked out from the live Jira plan (no AI):
 
@@ -74,7 +84,9 @@ Keep the Trade Board open in another tab. Within a few seconds of the tap it sho
 
 Also look at:
 - the **Ledger** tab on the Trade Board: USD 360 of extra work covered, 12 hours traded, price still USD 3,000;
-- any task's **Handshake scope** panel (for example Blog: "Moved to phase 2", with the agreement and a link to the annex).
+- any task's **Handshake scope** panel, in the left column of the work item below "Confluence content" (for example Blog: "Moved to phase 2", with the agreement and a link to the annex).
+
+  ![Issue view: Handshake scope panel](docs/img/nav-5-issue-panel.png)
 
 ### Step 6: a stale approval is refused
 1. In **Handshake setup**, click **Reset the sample**. It puts the plan back and creates a fresh request from Sam.
@@ -86,9 +98,14 @@ Also look at:
 
 ## 5. Optional: scope health on a Jira dashboard
 
-1. Go to **Dashboards > Create dashboard**, give it any name, then **Add gadget**.
-2. Search for **Handshake scope health** and add it, then click **Done**.
+1. In the left sidebar click **Dashboards**, then **View all dashboards**, then **Create dashboard** (blue, top right). Give it any name. On the new dashboard click **Add gadget**.
+2. In the **Add a Gadget** panel on the right, search for **Handshake** and click **Add** under **Handshake scope health**, then click **Done**.
+
+   ![Add a Gadget: search Handshake](docs/img/nav-8-add-gadget.png)
+
 3. Expect one headline figure (extra client work paid for or traded, USD 360 after the golden journey), and one row per connected project showing what needs sizing or is waiting on the client, with a link to its Trade Board.
+
+   ![The Scope health gadget](docs/img/nav-7-gadget.png)
 
 ## 6. Optional: Handshake tools in Claude Code (MCP)
 
