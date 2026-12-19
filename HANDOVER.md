@@ -36,7 +36,7 @@ forge lint
 
 Environments:
 - `production`: what the install link installs. It has the finished app (deployed 19 Dec); redeploy with `forge deploy -e production` after any change you want judges to get.
-- `development`: yours, installed on one-atlas-l9q7i but still on the Phase 1 scaffold. Deploy and upgrade to get the real app: `forge deploy -e development`, then `forge install --upgrade -e development --site one-atlas-l9q7i.atlassian.net --product jira`, then connect Confluence with `forge install -e development --site one-atlas-l9q7i.atlassian.net --product confluence`.
+- `development`: yours, on one-atlas-l9q7i with the finished app (version 3, upgraded 19 Dec), Jira and Confluence connected. The sample is ready (fresh request NWBCR-3).
 - `ashfaq`: Ashfaq's, on one-atlas-z4z7v. The sample is ready there (fresh request NWBCR-15).
 
 Two things that cost us time:
