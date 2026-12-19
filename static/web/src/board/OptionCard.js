@@ -37,7 +37,7 @@ export function titleAt(option, price) {
   return p > 0 ? `Swap ${list} and pay ${usd(p)}` : `Swap ${list}`;
 }
 
-export default function OptionCard({ option, selected, onSelect, disabled, affected, included, onInclude, price }) {
+export default function OptionCard({ option, selected, onSelect, disabled, affected, included, onInclude, price, addLabel = 'Left out' }) {
   const kind = KIND[option.kind] || KIND.defer;
   const people = affectedPeople(option, affected);
   const viaGraph = option.swapped.some((s) => affected?.byKey?.[s.key]?.source === 'teamwork-graph');
@@ -76,7 +76,7 @@ export default function OptionCard({ option, selected, onSelect, disabled, affec
       {onInclude && (
         <label className="option-include">
           <input type="checkbox" checked={Boolean(included)} onChange={(e) => onInclude(e.target.checked)} />
-          <span>{included ? 'In your offer' : 'Left out'}</span>
+          <span>{included ? 'In your offer' : addLabel}</span>
         </label>
       )}
     </div>

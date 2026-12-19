@@ -339,7 +339,13 @@ export default function RequestView({ requestKey, projectKey, onChanged, pulse =
   }
   function draftTerms(row) {
     openBroker(
-      `Client request ${requestKey} on project ${projectKey}: "${trades.request.summary}". We will offer "${row.title}"${row.priceEditable ? ` for ${usd(Number(row.price) || 0)}` : ''}. Draft one or two short sentences of contract terms for this option in plain words for the client (for example payment timing or what is included). No hours or rates.`,
+      [
+        `Client request ${requestKey} on project ${projectKey}: "${trades.request.summary}".`,
+        request.description ? `The client wrote: "${request.description}"` : '',
+        `We will offer "${row.title}"${row.priceEditable ? ` for ${usd(Number(row.price) || 0)}` : ''}.`,
+        'Draft one or two short sentences of contract terms for this option in plain words for the client, such as when payment is due.',
+        'Use only facts from this message: do not add languages, features, dates or amounts that are not written here. No hours or rates.',
+      ].filter(Boolean).join(' '),
     );
   }
 
@@ -549,6 +555,7 @@ export default function RequestView({ requestKey, projectKey, onChanged, pulse =
                     included={Boolean(picks.own?.included)}
                     onInclude={(included) => setPicks({ ...picks, own: { price: String(custom.result.option.price), terms: '', ...(picks.own || {}), included } })}
                     price={picks.own?.included ? picks.own.price : undefined}
+                    addLabel="Add to your offer"
                   />
                   {custom.result.pulledIn.length > 0 && <p className="note">Also moves {custom.result.pulledIn.map((p) => p.summary).join(', ')}, which depend on your pick.</p>}
                 </div>

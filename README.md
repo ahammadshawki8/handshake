@@ -6,28 +6,51 @@ Agencies lose money doing unpaid extra work for clients. Handshake helps both si
 
 Handshake is an Atlassian Forge app for Jira, Jira Service Management, Confluence and Rovo, built for Codegeist 2026.
 
+## The problem
+
+On a fixed-price project, every "small" client request is either done for free or turns into an awkward email thread about money. Agencies lose margin, clients feel nickel-and-dimed, and the Jira plan and the contract drift apart.
+
 ## How it works
 
-1. A client asks for something new in the Jira Service Management portal.
-2. On the **Trade Board** in Jira, the project manager enters an estimate. A deterministic solver reads the live plan and offers fair options: **pay** for it, **swap** it for optional work that has not started, **defer** it to phase 2, or a **mix**. It never trades work that has started or that something else depends on, and explains why.
-3. The **Scope Broker** Rovo agent quotes the matching contract clause from Confluence and explains the options. Every number comes from Jira and the solver, never from the model.
-4. The project manager builds the offer: picks which options the client sees, changes any price (Handshake's figure stays as the guide) and adds terms in their own words, with help from Scope Broker if they like.
-5. The client approver sees plain options and the price difference (no hours or rates). They approve one with a tap, or offer a different amount. The agency accepts, counters or declines on the Trade Board, live, as many rounds as it takes. The agreement is recorded as a native JSM approval, and every offer is a public comment on the request.
-6. Handshake applies the deal at the agreed price, and both screens update by themselves (Forge Realtime): the new task is added and estimated, swapped tasks move to phase 2 with a comment, a change agreement page is written under the contract in Confluence, the ledger records what was suggested and what was agreed, and the agreed scope is locked again.
-7. If the plan changed while the client was deciding, the approval is refused and fresh options are offered.
+1. **The client asks** for something new in the Jira Service Management portal.
+2. **Handshake finds fair options.** On the **Trade Board** in Jira, the project manager enters an estimate. A deterministic solver reads the live plan and offers fair options: **pay** for it, **swap** it for optional work that has not started, **defer** it to phase 2, or a **mix**. It never trades work that has started or that something else depends on, and says why. Teamwork Graph shows who is affected by each option.
+3. **The agency builds its offer.** It picks which options the client sees, changes any price (Handshake's figure stays as the guide), adds terms in its own words, or builds its own swap. The **Scope Broker** Rovo agent quotes the matching contract clause from Confluence, drafts terms and suggests counter-offers, using only numbers from Jira and the solver.
+4. **Both sides negotiate.** The client sees plain options with the price difference only (no hours or rates). They approve one with a tap, or offer a different amount. The agency accepts, counters or declines on the Trade Board, live, for as many rounds as it takes. Every offer is a public comment on the request.
+5. **The deal applies itself.** The agreement is recorded as a native JSM approval. Handshake adds and estimates the new task, moves swapped tasks to phase 2 with a comment, writes a change agreement under the contract in Confluence (with the negotiated price and terms), records it in the ledger and locks the agreed scope again. Both screens update by themselves (Forge Realtime).
+6. **Stale approvals are refused.** If the plan changed while the client was deciding, the approval is refused and fresh options are offered.
 
-Also: "who is affected" from Teamwork Graph on every option, a per-task scope panel that flags unplanned work, a deal ledger with goodwill exceptions, a **Scope health** dashboard gadget for managers, and the same actions as MCP tools for Claude Code and other clients.
+Also: a per-task **scope panel** in Jira that flags unplanned work, a **deal ledger** (paid, traded, deferred, given as goodwill, and what was given up in negotiation), a **Scope health** dashboard gadget for managers, and the same tools for Claude Code and other MCP clients, with an open-source [agent skill](skills/handshake/SKILL.md).
 
 ## Try it
 
-See [JUDGES.md](JUDGES.md): install, create the sample with one click, and run the whole journey in about 15 minutes.
+See [JUDGES.md](JUDGES.md): install, create the sample with one click, and run the whole journey, negotiation included, in about 20 minutes.
 
 ## Built with
 
-- **Forge** modules: `jira:projectPage` (Trade Board), `jira:issuePanel` (scope panel), `jira:adminPage` (setup), `jiraServiceManagement:portalRequestDetail` (client view), `jira:dashboardGadget` (scope health), `trigger` + `consumer` (deal executor), `rovo:agent` + 4 `action`s, `rovo:mcp`.
-- **Forge Realtime** for live updates: global channels secured with signed tokens, published from resolvers, the trigger and the queue consumer.
-- **Custom UI** with React and Atlaskit design tokens, light and dark.
-- **Forge KVS** for baselines, proposals, deals and the ledger. No external services: the app is eligible for Runs on Atlassian.
+| Atlassian capability | How Handshake uses it |
+|---|---|
+| Jira (`jira:projectPage`, `jira:issuePanel`, `jira:adminPage`, `jira:dashboardGadget`) | Trade Board, scope panel, setup, Scope health gadget; reads the plan, writes tasks, versions, links and comments |
+| Jira Service Management (`jiraServiceManagement:portalRequestDetail`) | Client view in the portal; native approvals, public comments, customers |
+| Confluence | Reads the contract, writes a change agreement page per deal |
+| Rovo (`rovo:agent` + 4 `action`s) | Scope Broker agent with reusable actions |
+| Atlassian MCP (`rovo:mcp`) | The same 4 tools for Claude Code, Cursor and other MCP clients |
+| Teamwork Graph | "Who is affected" across projects for every option |
+| Forge `trigger`, `consumer` (queue), KVS, Realtime | Deal executor that runs once per approval; storage; live updates on both screens |
+
+Custom UI with React and Atlaskit design tokens, light and dark. No external services: the app is eligible for **Runs on Atlassian**.
+
+## Repository
+
+| Path | What it is |
+|---|---|
+| `manifest.yml` | Forge modules, scopes and permissions |
+| `src/` | Backend: resolvers (`index.js`), Rovo actions, trigger, deal executor and the solver (`lib/`) |
+| `static/web/` | One Custom UI app for every surface, routed by module |
+| `prompts/` | The Scope Broker agent prompt |
+| `skills/handshake/` | Open-source skill for third-party agents using the MCP tools |
+| `test/`, `test-integration/` | Unit tests; an integration run against a dev site |
+| `JUDGES.md` | Install and test instructions |
+| `Plan.md` | Design, plan and progress log |
 
 ## Development
 
@@ -37,11 +60,9 @@ cd static/web && npm install && npm run build && cd ../..
 forge lint
 forge deploy -e <environment>
 forge install -e <environment> --site <site>.atlassian.net --product jira
-npm test                    # unit tests: solver, plan hash, client copy, deal executor
+npm test                    # unit tests: solver, plan hash, client copy, negotiation, deal executor
 npm run test:integration    # runs the real sample setup against a dev site, then deletes it
 ```
-
-Project plan and status: [Plan.md](Plan.md).
 
 ## Privacy
 

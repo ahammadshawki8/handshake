@@ -170,6 +170,23 @@ export default function ClientView() {
         </article>
       )}
 
+      {!open && view.offers?.length > 0 && view.offers[view.offers.length - 1].status === 'declined' && (() => {
+        const last = view.offers[view.offers.length - 1];
+        return last.by === 'client' ? (
+          <div className="cv-pending" role="status">
+            <span className="waiting"><i aria-hidden="true" />Your agency kept the price</span>
+            <span className="cv-soft">
+              They declined your offer of {money(last.price)} for {last.optionTitle}.{last.reply ? ` "${last.reply}"` : ''} You can approve an option as it is, or make another offer.
+            </span>
+          </div>
+        ) : (
+          <div className="cv-pending" role="status">
+            <span className="waiting"><i aria-hidden="true" />You declined the counter-offer</span>
+            <span className="cv-soft">The options below still stand. You can approve one, or make another offer.</span>
+          </div>
+        );
+      })()}
+
       {myOffer && (
         <div className="cv-pending" role="status">
           <span className="waiting"><i aria-hidden="true" />Your offer of {money(myOffer.price)} is with your agency</span>

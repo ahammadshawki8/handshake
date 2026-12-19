@@ -115,7 +115,7 @@ export const explainTrade = action(async ({ payload, projectKey }) => {
   };
 });
 
-export const createChangeRequest = action(async ({ payload, projectKey, config, accountId }) => {
+export const createChangeRequest = action(async ({ payload, config, accountId }) => {
   const estimateH = Number(payload.estimateHours);
   if (!(estimateH > 0)) return { error: 'I need your estimate in hours before sending anything to the client.' };
   const requestKey = String(payload.requestKey || '').trim().toUpperCase();

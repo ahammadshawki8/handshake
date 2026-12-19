@@ -147,6 +147,17 @@ export default function Negotiation({ proposal, pricing, who, onAccept, onCounte
         </article>
       )}
 
+      {!open && offers.length > 0 && offers[offers.length - 1].status === 'declined' && (
+        <div className="waiting-counter">
+          {offers[offers.length - 1].by === 'agency' ? (
+            <span className="waiting"><i aria-hidden="true" />{who} declined your counter of {usd(offers[offers.length - 1].price)}</span>
+          ) : (
+            <span className="waiting"><i aria-hidden="true" />You declined the offer of {usd(offers[offers.length - 1].price)}</span>
+          )}
+          <span className="note">The listed options still stand. {who} can approve one, or make a new offer.</span>
+        </div>
+      )}
+
       {open && open.by === 'agency' && (
         <div className="waiting-counter">
           <span className="waiting"><i aria-hidden="true" />Your counter of {usd(open.price)} is with {who}</span>

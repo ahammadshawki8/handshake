@@ -2,7 +2,7 @@
 
 Handshake helps an agency and its client agree on a fair trade when the client asks for more work on a fixed-price project. The agency sees fair options in Jira, the client approves one in the Jira Service Management portal, and Handshake then updates the Jira plan and writes the change agreement in Confluence.
 
-This guide takes about 15 minutes. Every step works on a fresh site with sample data that Handshake creates and removes for you.
+This guide takes about 20 minutes. Every step works on a fresh site with sample data that Handshake creates and removes for you.
 
 ---
 
@@ -125,6 +125,7 @@ You can also accept the client's offer from the Trade Board: the offer is bindin
 2. In a terminal: `claude mcp add --transport http handshake https://mcp.atlassian.com/forge/99f8fea9-aee2-4059-a13d-9694d828b2a7`
 3. Start Claude Code, run `/mcp`, choose **handshake** and sign in. Your site appears once the tools are enabled.
 4. Ask: "Using Handshake, the client on project NWB wants multilingual support, about 12 hours. Which contract clause covers it and what are the fair trades?"
+5. For other agents, the open-source skill [skills/handshake/SKILL.md](skills/handshake/SKILL.md) teaches them how to use these tools safely (ask for the estimate, never invent numbers, send only on a clear yes).
 
 ## 7. Optional: use it on your own project
 

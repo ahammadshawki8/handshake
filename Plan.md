@@ -15,7 +15,6 @@ This file is the persistent memory of the project. Every session and every hando
 4. **Plan.md is the only planning and status doc.** No summary files after tasks. Two other docs are allowed:
    - `README.md` (public facing)
    - `JUDGES.md` (install and test guide for judges)
-   - `HANDOVER.md` (setup steps and checklist for whoever holds the baton next)
 5. **Update the progress log and checkboxes** in this file after every meaningful piece of work.
 6. **Work is serial, never parallel.** Only the person holding the baton edits the repo. Hand over using the protocol in section 12.
 7. **AI never decides money or scope.**
@@ -350,7 +349,7 @@ What the judges told us (Adam Moore, Forge Group PM, build session at 27:30):
 - [ ] Verify starred research numbers; add one more source
 - [ ] Video (under 5 minutes, section 13) recorded, edited and uploaded publicly to YouTube
 - [ ] Devpost story (template `devpostStoryRule.md`), images, architecture poster
-- [ ] Submission form (section 14), make the repo public, submit by 22 Dec 22:00 BST
+- [ ] Submission form (section 14), make the repo public, submit by 22 Dec 22:00 BST (hard deadline 22 Dec 12:00 PT = 23 Dec 02:00 BST)
 
 ### Cut list (cut from the top of this list first if behind)
 
@@ -442,7 +441,35 @@ The person receiving starts by reading Plan.md top to bottom and running the gol
 
 ## 16. Current status
 
-Phase 2 done (Handover 2, 19 Dec). **Baton passes to Shawki (Phase 3)** once Ashfaq has done the open Phase 2 items: distribution and install link, raw walkthrough, install swap. Start with `HANDOVER.md`, then section 11, Phase 3.
+Build finished and verified on 20 Dec (dev 3.7.0; sample reset, fresh request NWBCR-11). Phase 3 (Shawki): production deploy, install link, video, Devpost submission. HANDOVER.md was retired on 20 Dec; its still-useful parts are below.
+
+### Before the submission (open)
+
+- [ ] Deploy to `production` (`forge deploy -e production`; no new scopes since 2.0.0, so no re-approval) and redeploy after any later change.
+- [ ] Copy the install link (developer console > Handshake > Distribution; sharing is already on) into JUDGES.md, section 2.
+- [ ] Clean-site run of JUDGES.md from the install link on a site with no Handshake.
+- [ ] Make the repo public (also fixes the gadget thumbnail, which loads from GitHub).
+- [ ] Optional: one install swap in community thread 103885.
+- [ ] Video under 5 minutes, public on YouTube, no third-party music or trademarks without permission.
+- [ ] Devpost: text description, "how it meets the technology requirement", category (Apps for Business Teams), one bonus prize write-up. A Submission can win one Grand Prize and one Bonus Prize.
+
+### Demo and video tips
+
+- Before every take: **Handshake setup > Reset the sample** (plan back, ledger and annex pages cleared, fresh request from Sam).
+- The admin plays Olivia, the client approver; Sam is a portal-only customer and never needs to act.
+- Negotiation take: send the pay option at 400 with a terms line, offer 250 as the client, counter 330 on the board, accept as the client. Keep both tabs side by side to show the live updates.
+- Stale demo: send, move **Blog** to In Progress, tap Approve in the client view; move Blog back afterwards.
+- Scope Broker: start from a new chat. The deal applies in about 20 seconds.
+- Teamwork Graph avatars sometimes say "via Jira" (preview API answers only part of the time); reload or show again later.
+
+### Known issues and limits
+
+- Teamwork Graph: only `BLOCKS` works in `jiraWorkItemHierarchy`, and it fails on about 3 calls in 4; 8 retries, a 15 minute cache, then Jira as the fallback.
+- Apps cannot add a request type to a portal group: a real desk needs one manual drag of "Ask for a change" (Setup says so). The sample does not need it.
+- Jira never lets a reporter approve their own request, so requester and approver are different people.
+- Realtime unavailable: 5 second polling; a 20 second safety poll always runs while waiting on the client.
+- Deploy gotchas: Jira is required and Confluence optional in the manifest. If Confluence was installed separately, uninstall that installation before deploying, then install it again. Scope changes need `--approve MAJOR_VERSION_RULE` and `forge install --upgrade` on every product.
+- Privacy policy and terms for the distribution form live in a public gist (https://gist.github.com/ashfaqstu/3e112d3ebb7a21256e9f89f73c81485b); same text as the README sections, keep them in step.
 
 ### App facts
 
@@ -519,7 +546,7 @@ Phase 2 done (Handover 2, 19 Dec). **Baton passes to Shawki (Phase 3)** once Ash
   - **Known gaps:**
     - Everything is a stub.
     - Confluence and JSM are not yet installed.
-    - Ashfaq is not yet a Forge contributor: he needs an Atlassian account for ashfaqulhasan9@gmail.com, then Shawki adds him as Admin at developer.atlassian.com/console/myapps/99f8fea9-aee2-4059-a13d-9694d828b2a7/manage/contributors.
+    - Ashfaq is not yet a Forge contributor: he needs an Atlassian account for his email, then Shawki adds him as Admin at developer.atlassian.com/console/myapps/99f8fea9-aee2-4059-a13d-9694d828b2a7/manage/contributors.
   - **Next:** Phase 2, F1 setup + sample data.
 - **2026-12-18 (Ashfaq), Phase 2 start.**
   - Forge CLI upgraded to 16.2.0; demo site one-atlas-z4z7v provisioned; environment `ashfaq` created, deployed and installed in Jira.
@@ -636,3 +663,7 @@ Phase 2 done (Handover 2, 19 Dec). **Baton passes to Shawki (Phase 3)** once Ash
   - Negotiation: one open offer per proposal (`proposal.offers`), client offers (`client.offer`), agency accept / counter / decline (`board.acceptOffer`, `board.counterOffer`, `board.declineOffer`, `src/lib/negotiation.js`), client accepts or declines a counter (`client.answerCounter`). A client offer is binding: accepting it records the native JSM approval in the client's name through the shared `recordApproval`. Every step is a public comment. Live on both sides through the existing Realtime channels.
   - Ledger and annex: `suggestedUSD`, offer count and terms per entry; annex "Negotiated" and "Terms" rows; a discount below the suggestion is not counted as covered work (`negotiatedOffUSD`). Scope Broker prompt can suggest a counter from the numbers given and draft terms.
   - Verified in the browser on one-atlas-l9q7i (dev 3.6.0): agency edits price to 400 with terms, client 250, agency 320, client 300, agency accepts (NWBCR-6, agreed 300 after 3 offers, annex and portal trail checked); client 250, agency 330, client accepts (NWBCR-7); default path unchanged (NWBCR-8, swap approved). Sample reset, fresh request NWBCR-9. Tests 51/51, lint clean.
+- **2026-12-20 (Shawki, with Claude), final checks and repo finalized.**
+  - Browser-tested the remaining paths on NWBCR-9: the agency's own swap (Instagram feed + Store locator map, USD 90) added to the offer and applied to Jira; terms drafted by Scope Broker; Scope Broker counter suggestion (used only the given numbers); agency Decline with a reply; client offer again; agency counter; client Decline of the counter; client approval of the own swap.
+  - Fixes from that run: the own swap card says "Add to your offer"; clear notices on both sides after a decline; the terms prompt now quotes the client's words and forbids added facts (Scope Broker had invented a third language); unused argument removed in `actions.js`.
+  - Rules re-read (codegeist2026.devpost.com/rules): added `skills/handshake/SKILL.md`, an open-source skill for third-party agents using the MCP tools (the MCP bonus welcomes skill.md files). HANDOVER.md retired; its open items and tips moved to section 16. A private email address removed from this file.
