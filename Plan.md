@@ -447,7 +447,7 @@ Build finished and verified on 20 Dec (dev 3.7.0; sample reset, fresh request NW
 
 - [x] Deploy to `production` (20 Dec, 2.1.0) (`forge deploy -e production`; no new scopes since 2.0.0, so no re-approval) and redeploy after any later change.
 - [x] Copy the install link (developer console > Handshake > Distribution; sharing is already on) into JUDGES.md, section 2.
-- [ ] Clean-site run of JUDGES.md from the install link on a site with no Handshake.
+- [x] Clean-site run of JUDGES.md from the install link on a site with no Handshake (20 Dec, handshake-judge-test, production 2.2.0).
 - [ ] Make the repo public (also fixes the gadget thumbnail, which loads from GitHub).
 - [ ] Optional: one install swap in community thread 103885.
 - [ ] Video under 5 minutes, public on YouTube, no third-party music or trademarks without permission.
@@ -667,3 +667,8 @@ Build finished and verified on 20 Dec (dev 3.7.0; sample reset, fresh request NW
   - Browser-tested the remaining paths on NWBCR-9: the agency's own swap (Instagram feed + Store locator map, USD 90) added to the offer and applied to Jira; terms drafted by Scope Broker; Scope Broker counter suggestion (used only the given numbers); agency Decline with a reply; client offer again; agency counter; client Decline of the counter; client approval of the own swap.
   - Fixes from that run: the own swap card says "Add to your offer"; clear notices on both sides after a decline; the terms prompt now quotes the client's words and forbids added facts (Scope Broker had invented a third language); unused argument removed in `actions.js`.
   - Rules re-read (codegeist2026.devpost.com/rules): added `skills/handshake/SKILL.md`, an open-source skill for third-party agents using the MCP tools (the MCP bonus welcomes skill.md files). HANDOVER.md retired; its open items and tips moved to section 16. A private email address removed from this file.
+- **2026-12-20 (Shawki, with Claude), production and clean-site run.**
+  - Production deployed (2.1.0, then 2.2.0 with the Rovo check); development 3.8.0. Install link added to JUDGES.md.
+  - Clean-site run on a new developer site (handshake-judge-test) from the install link: install with Confluence, no consent prompt, setup from gear > Marketplace apps, sample in 11 steps, the four expected options, Payment form refused with the Teamwork Graph line, send, client approval, deal applied live on both screens, negotiation (USD 400 with terms, offer 250, counter 330, accepted, agreed at 330 after 2 offers), stale approval refused with fresh options, scope panel, gadget on a new dashboard. All passed.
+  - Found on the clean site and fixed: Rovo is off on a brand-new site, and Ask Scope Broker did nothing; the Trade Board now checks `rovo.isEnabled()` and says how to turn Rovo on. JUDGES.md: tick Confluence in the install dialog, turn on Rovo, the Handshake tab may sit in the tab row or under More, the scope panel may need the work item's apps button once (new screenshot), the gadget panel opens by itself.
+  - Not verified on the clean site: Scope Broker itself (Rovo off there; verified on the dev site).

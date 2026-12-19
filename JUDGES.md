@@ -15,8 +15,9 @@ This guide takes about 20 minutes. Every step works on a fresh site with sample 
 ## 2. Install
 
 1. Open the **[install link](https://developer.atlassian.com/console/install/99f8fea9-aee2-4059-a13d-9694d828b2a7?signature=AYABePzisKvApRqHUSOm5BYriYcAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBm9WTDyAQsO%2FlRzG0kQQR8wAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDL8z6TqGlSYvlGIqAQIBEIA7DShhYZ5LE7jxGnVhZ7FJS1dnl4GORH2oLwxdpdtFJlx7BXC8hfZxUCnW3UtKa6nQeWTauqAlNaTEdysAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEaTdBlpMEYSxn6J3wouk5FAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMuyKU%2FvfPIXIopsYmAgEQgDu2qsHUdDjx5BO2GpSXzQDmwXL4GF2Z7iA1tWjhCeTbMpi2BNJBn4lbUwdDvde2QjbANq8yddZ6iP%2F3jwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAYg5kBnmDV7NmZHljWR9NuMAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAwG8lRItYhQeP%2BA55sCARCAO7BLO7X2R9uH85fVcujMeOK6cf%2B9Q49BTFOVi62xhUUj5GbCn8pJj%2FpIRfDoIpb40SV5nlXw2zBKHCxJAgAAAAAMAAAQAAAAAAAAAAAAAAAAABMJu02%2Fde4%2FgnqDELaUkJv%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLXjIW6iOcyL3TK03HQy7u%2FXUlp%2BN7y4LhuEsEKc9RDHLJhFEY%2FMI6%2B48NfkCbzcLISrjC2H2KKMsbGrwjcQmrDdx8%3D&product=jira&product=confluence)** (it installs Handshake in Jira and connects it to Confluence).
-2. Pick your site and install. Handshake installs in Jira and connects to Confluence.
-3. Optional but recommended for the "who is affected" avatars: in **admin.atlassian.com > Apps > Sites > your site > Connected apps > Handshake**, check that the Teamwork Graph permissions are allowed.
+2. Click **Get app**, pick your site, **tick Confluence** under "additional Atlassian apps", and click **Install**. Handshake installs in Jira and connects to Confluence (about a minute).
+3. Make sure **Rovo** is on for the site (the **Ask Rovo** button shows at the top of Jira). On a brand-new site it may need turning on in admin.atlassian.com. Only the Scope Broker step needs it; Handshake tells you if it is off.
+4. Optional but recommended for the "who is affected" avatars: in **admin.atlassian.com > Apps > Sites > your site > Connected apps > Handshake**, check that the Teamwork Graph permissions are allowed.
 
 Handshake acts as the app for setup, so there is no "Allow access" prompt. Setup still checks that you are a Jira administrator.
 
@@ -41,7 +42,7 @@ If your site already uses these keys, Handshake picks the next free ones (for ex
 ## 4. The golden journey
 
 ### Step 1: the agency sees fair options (Trade Board)
-1. Click **Open the Trade Board** in setup (or open the project **[Sample] Northwind Bakery website**; in the tab row under the project name, click **More**, then **Handshake**). The **Trade Board** opens on Sam's request. A track at the top shows the five steps of the journey, and a green **Live** badge shows live updates are on.
+1. Click **Open the Trade Board** in setup (or open the project **[Sample] Northwind Bakery website**; click the **Handshake** tab in the row under the project name; if the row is full it sits under **More**). The **Trade Board** opens on Sam's request. A track at the top shows the five steps of the journey, and a green **Live** badge shows live updates are on.
 
    ![Setup page: Open the Trade Board](docs/img/nav-3-setup-ready.png)
 
@@ -85,7 +86,10 @@ Keep the Trade Board open in another tab. Within a few seconds of the tap it sho
 
 Also look at:
 - the **Ledger** tab on the Trade Board: USD 360 of extra work covered, 12 hours traded, price still USD 3,000;
-- any task's **Handshake scope** panel, in the left column of the work item below "Confluence content" (for example Blog: "Moved to phase 2", with the agreement and a link to the annex).
+- any task's **Handshake scope** panel (for example Blog, `NWB-8`: "Moved to phase 2", with the agreement and a link to the annex). If you do not see it in the left column of the work item, click the **apps** button next to the title and choose **Handshake scope** once.
+
+  ![Work item: apps button > Handshake scope](docs/img/nav-9-issue-apps-button.png)
+
 
   ![Issue view: Handshake scope panel](docs/img/nav-5-issue-panel.png)
 
@@ -110,7 +114,7 @@ You can also accept the client's offer from the Trade Board: the offer is bindin
 
 ## 5. Optional: scope health on a Jira dashboard
 
-1. In the left sidebar click **Dashboards**, then **View all dashboards**, then **Create dashboard** (blue, top right). Give it any name. On the new dashboard click **Add gadget**.
+1. In the left sidebar click **Dashboards**, then **View all dashboards**, then **Create dashboard** (blue, top right). Give it any name and click **Save**. The **Add a Gadget** panel opens by itself (if not, click **Add gadget**).
 2. In the **Add a Gadget** panel on the right, search for **Handshake** and click **Add** under **Handshake scope health**, then click **Done**.
 
    ![Add a Gadget: search Handshake](docs/img/nav-8-add-gadget.png)

@@ -320,7 +320,13 @@ export default function RequestView({ requestKey, projectKey, onChanged, pulse =
   const counterOffer = (price, note) => negotiate('counter', () => call('board.counterOffer', { requestKey, price, note }));
   const declineOffer = (note) => negotiate('decline', () => call('board.declineOffer', { requestKey, note }));
 
-  function openBroker(prompt) {
+  // Rovo has to be turned on for the site. Say so plainly instead of a button that does nothing.
+  async function openBroker(prompt) {
+    const enabled = await rovo.isEnabled().catch(() => true);
+    if (!enabled) {
+      setError('Rovo is not turned on for this site yet, so Scope Broker cannot open. A site admin can turn Rovo on in admin.atlassian.com; everything else in Handshake works without it.');
+      return;
+    }
     rovo.open({ type: 'forge', agentKey: 'scope-broker', agentName: 'Scope Broker', prompt }).catch(() => setError('Rovo is not available on this site.'));
   }
   function askBrokerCounter(offer, counter) {
@@ -371,7 +377,7 @@ export default function RequestView({ requestKey, projectKey, onChanged, pulse =
     ]
       .filter(Boolean)
       .join(' ');
-    rovo.open({ type: 'forge', agentKey: 'scope-broker', agentName: 'Scope Broker', prompt }).catch(() => setError('Rovo is not available on this site.'));
+    openBroker(prompt);
   }
 
   if (!request) {
