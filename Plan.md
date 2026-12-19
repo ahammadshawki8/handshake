@@ -445,8 +445,8 @@ Build finished and verified on 20 Dec (dev 3.7.0; sample reset, fresh request NW
 
 ### Before the submission (open)
 
-- [ ] Deploy to `production` (`forge deploy -e production`; no new scopes since 2.0.0, so no re-approval) and redeploy after any later change.
-- [ ] Copy the install link (developer console > Handshake > Distribution; sharing is already on) into JUDGES.md, section 2.
+- [x] Deploy to `production` (20 Dec, 2.1.0) (`forge deploy -e production`; no new scopes since 2.0.0, so no re-approval) and redeploy after any later change.
+- [x] Copy the install link (developer console > Handshake > Distribution; sharing is already on) into JUDGES.md, section 2.
 - [ ] Clean-site run of JUDGES.md from the install link on a site with no Handshake.
 - [ ] Make the repo public (also fixes the gadget thumbnail, which loads from GitHub).
 - [ ] Optional: one install swap in community thread 103885.
