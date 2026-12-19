@@ -308,7 +308,7 @@ What the judges told us (Adam Moore, Forge Group PM, build session at 27:30):
 - [x] Lock idea, name, tagline, pitch
 - [x] Create private repo, invite ashfaqstu
 - [x] Write Plan.md
-- [ ] Ashfaq accepts the repo invite
+- [x] Ashfaq accepts the repo invite
 - [x] Ashfaq (Mohammad Ashfaqul Hasan) added as Admin contributor on the Forge app (18 Dec)
 - [x] `forge create` the app scaffold (Custom UI + React), manifest with stubbed modules, first deploy
 - [x] Dev site ready: https://one-atlas-l9q7i.atlassian.net (Codegeist demo site, expires 2027-03-18)
