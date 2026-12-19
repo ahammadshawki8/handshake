@@ -20,6 +20,7 @@ import { scopeStatus } from './lib/panel';
 import { applyGoodwill, ledgerTotals, dealSummary } from './lib/deals';
 import { listRequests, getRequest, rememberDraft, sendProposal, proposalStatus, applyAnyway } from './lib/proposals';
 import { getClientView, approveOption, declineOptions } from './lib/client';
+import { subscribeToken, boardChannel, requestChannel } from './lib/live';
 
 const resolver = new Resolver();
 
@@ -213,6 +214,9 @@ resolver.define(
 );
 
 resolver.define('board.applyAnyway', boardOnly(async ({ payload, projectKey }) => applyAnyway(await boardConfig(projectKey), payload.requestKey)));
+// Live updates: a subscribe token for this project's channel, only after boardOnly checked the viewer.
+resolver.define('board.live', boardOnly(({ projectKey }) => subscribeToken(boardChannel(projectKey))));
+
 resolver.define('board.proposal', boardOnly(async ({ payload, projectKey }) => proposalStatus(await boardConfig(projectKey), payload.requestKey)));
 
 // ---- Issue panel (F13) ----
@@ -241,6 +245,40 @@ const clientOnly = (fn) =>
 resolver.define('client.view', clientOnly(({ requestKey, accountId }) => getClientView({ requestKey, accountId })));
 resolver.define('client.approve', clientOnly(({ requestKey, accountId, payload }) => approveOption({ requestKey, accountId, optionId: payload.optionId })));
 resolver.define('client.decline', clientOnly(({ requestKey, accountId, payload }) => declineOptions({ requestKey, accountId, note: payload.note })));
+
+// The client view listens on its own request's channel only.
+resolver.define('client.live', clientOnly(({ requestKey }) => subscribeToken(requestChannel(requestKey))));
+
+// ---- Dashboard gadget: scope health across the projects this viewer can see ----
+const GADGET = 'handshake-scope-health';
+resolver.define(
+  'gadget.summary',
+  safe(async ({ context }) => {
+    if (context?.moduleKey !== GADGET) throw new Error('This action is only available in the Handshake dashboard gadget.');
+    const configs = (await listConfigs()).filter((c) => c.baselineVersion);
+    const visible = [];
+    for (const c of configs) {
+      if (await canBrowseProject(context.accountId, c.projectKey)) visible.push(c);
+    }
+    const projects = await Promise.all(
+      visible.map(async (c) => {
+        const [entries, requests] = await Promise.all([listLedger(c.projectKey), listRequests(c).catch(() => [])]);
+        const open = requests.filter((r) => r.statusCategory !== 'done');
+        return {
+          projectKey: c.projectKey,
+          projectName: c.projectName,
+          sample: Boolean(c.sample),
+          price: c.price,
+          totals: ledgerTotals(entries, c),
+          openRequests: open.length,
+          waiting: open.filter((r) => r.proposal?.status === 'sent').length,
+          needsAction: open.filter((r) => !r.proposal || r.proposal.status === 'void' || r.proposal.status === 'declined').length,
+        };
+      }),
+    );
+    return { projects: projects.sort((a, b) => b.totals.coveredUSD - a.totals.coveredUSD) };
+  }),
+);
 
 // ---- Setup: sample data ----
 resolver.define('sample.status', adminOnly(() => sampleStatus()));

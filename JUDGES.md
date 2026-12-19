@@ -23,7 +23,7 @@ Handshake acts as the app for setup, so there is no "Allow access" prompt. Setup
 ## 3. Create the sample (1 minute)
 
 1. Go to **Jira settings (gear) > Apps > Handshake setup** (left menu).
-2. Click **Try with sample data**, then **Create sample data**. Eleven steps tick off one by one.
+2. Click **Try with sample data**, then **Create sample data**. Eleven steps tick off one by one, then **The sample is ready** appears with an **Open the Trade Board** button.
 3. You get:
    - **[Sample] Northwind Bakery website** (key `NWB`): a USD 3,000 fixed-price website, 13 estimated tasks, 100 hours in total. Blog, Newsletter signup, Instagram feed, Store locator and Payment form are optional. Online checkout depends on Payment form.
    - **[Sample] Northwind client requests** (key `NWBCR`): a service desk with one request type, "Ask for a change".
@@ -36,7 +36,7 @@ If your site already uses these keys, Handshake picks the next free ones (for ex
 ## 4. The golden journey
 
 ### Step 1: the agency sees fair options (Trade Board)
-1. Open the project **[Sample] Northwind Bakery website** and click **Handshake** in the project sidebar. The **Trade Board** opens on Sam's request.
+1. Click **Open the Trade Board** in setup (or open the project **[Sample] Northwind Bakery website** and click **Handshake** in the project tabs). The **Trade Board** opens on Sam's request. A track at the top shows the five steps of the journey, and a green **Live** badge shows live updates are on.
 2. In **Your estimate (hours)** type `12`, then click **Find fair options**.
 3. Expect exactly these four options, worked out from the live Jira plan (no AI):
 
@@ -66,7 +66,7 @@ If your site already uses these keys, Handshake picks the next free ones (for ex
 3. Expect the **Agreed** screen with the Handshake mark. The approval is recorded as a native Jira Service Management approval in your name.
 
 ### Step 5: the deal applies itself
-Within about 20 seconds, the Trade Board shows **Agreed and applied**:
+Keep the Trade Board open in another tab. Within a few seconds of the tap it shows **Approved just now**, with no reload (Forge Realtime). Within about 20 seconds it shows **Agreed and applied**, and the client view updates by itself too:
 - a new task **Multilingual support, 12 h** in the sample project (Phase 1), linked to the request;
 - **Blog** and **Newsletter signup** moved to the **Phase 2** version, each with a comment saying why;
 - a Confluence page **Change agreement NWBCR-1: Multilingual support** under the contract;
@@ -84,18 +84,24 @@ Also look at:
 5. Expect: **These options are out of date**. Nothing is approved. The Trade Board says "The plan changed: Blog moved to In Progress" and offers **Send fresh options** (without the Blog).
 6. Move Blog back to **To Do** when you are done.
 
-## 5. Optional: Handshake tools in Claude Code (MCP)
+## 5. Optional: scope health on a Jira dashboard
+
+1. Go to **Dashboards > Create dashboard**, give it any name, then **Add gadget**.
+2. Search for **Handshake scope health** and add it, then click **Done**.
+3. Expect one headline figure (extra client work paid for or traded, USD 360 after the golden journey), and one row per connected project showing what needs sizing or is waiting on the client, with a link to its Trade Board.
+
+## 6. Optional: Handshake tools in Claude Code (MCP)
 
 1. In **admin.atlassian.com > Apps > Sites > your site > Connected apps > Handshake > Details**, scroll to **Tools** and click **Enable tools** ("Expose tools to MCP-compatible apps"). External MCP access is off by default.
 2. In a terminal: `claude mcp add --transport http handshake https://mcp.atlassian.com/forge/99f8fea9-aee2-4059-a13d-9694d828b2a7`
 3. Start Claude Code, run `/mcp`, choose **handshake** and sign in. Your site appears once the tools are enabled.
 4. Ask: "Using Handshake, the client on project NWB wants multilingual support, about 12 hours. Which contract clause covers it and what are the fair trades?"
 
-## 6. Optional: use it on your own project
+## 7. Optional: use it on your own project
 
 In **Handshake setup**, choose **Use with my project** and follow the seven steps: pick a project, enter the fixed price and hourly rate, tick the optional tasks, create the client desk, add the client approver (or yourself) and a requester, link the contract page, and lock the scope. The demo projects on a developer site work.
 
-## 7. Clean up
+## 8. Clean up
 
 - **Reset the sample** puts the sample back to the start (for another run).
 - **Remove sample data** sends the sample projects and the contract space to the trash. Sam stays as a portal customer: Jira has no API to delete customers.

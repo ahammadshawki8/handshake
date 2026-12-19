@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import Button from '@atlaskit/button/new';
 import Spinner from '@atlaskit/spinner';
 import { call } from '../api';
-import HandshakeMark from './HandshakeMark';
+import BrandMark from '../BrandMark';
+import { Btn } from '../ui';
+import { useLive } from '../live';
 
 // The client's view in the JSM portal (Plan.md F5): phone first, plain words, the price difference only.
 export default function ClientView() {
@@ -18,6 +19,13 @@ export default function ClientView() {
       .then(setView)
       .catch((e) => setError(e.message));
   }, []);
+
+  // Forge Realtime: when the agency sends new options or the deal is applied, this view updates by itself.
+  useLive('client.live', () => {
+    call('client.view')
+      .then(setView)
+      .catch(() => {});
+  });
 
   async function act(name, fn) {
     setBusy(name);
@@ -41,7 +49,7 @@ export default function ClientView() {
   if (view.state === 'preparing' || view.state === 'superseded') {
     return (
       <div className="cv cv-calm">
-        <HandshakeMark size={40} label="" />
+        <BrandMark size={40} label="" />
         <div>
           <h2>Your agency is preparing options</h2>
           <p>You will get an email when they are ready. {view.approverNames ? `${view.approverNames} will choose one here.` : ''}</p>
@@ -53,14 +61,14 @@ export default function ClientView() {
   if (view.state === 'approved') {
     return (
       <div className="cv cv-done" role="status">
-        <HandshakeMark size={64} label="Agreed" />
+        <BrandMark size={76} animate label="Agreed" />
         <h2>Agreed</h2>
         <p className="cv-big">{chosen?.title}</p>
         <p>{chosen?.priceLine}</p>
         {view.applied ? (
           <p className="cv-applied">{view.applied} The change is now part of your contract.</p>
         ) : (
-          <p className="cv-soft">Your agency is updating the plan and your contract. Refresh in a moment to see the signed change.</p>
+          <p className="cv-soft cv-working"><Spinner size="small" label="" /> Your agency's plan and your contract are being updated now.</p>
         )}
       </div>
     );
@@ -69,7 +77,7 @@ export default function ClientView() {
   if (view.state === 'void') {
     return (
       <div className="cv cv-calm" role="status">
-        <HandshakeMark size={40} label="" />
+        <BrandMark size={40} label="" />
         <div>
           <h2>These options are out of date</h2>
           <p>The plan changed while you were deciding, so nothing was approved. Your agency is preparing fresh options and will let you know.</p>
@@ -81,7 +89,7 @@ export default function ClientView() {
   if (view.state === 'declined') {
     return (
       <div className="cv cv-calm">
-        <HandshakeMark size={40} label="" />
+        <BrandMark size={40} label="" />
         <div>
           <h2>You declined these options</h2>
           <p>Your agency has your note and will get back to you.</p>
@@ -94,7 +102,7 @@ export default function ClientView() {
   return (
     <div className="cv">
       <header className="cv-head">
-        <HandshakeMark size={32} label="" />
+        <BrandMark size={36} label="" />
         <div>
           <h2>Choose how to add {view.title}</h2>
           <p className="cv-soft">
@@ -128,24 +136,24 @@ export default function ClientView() {
 
       {view.canChoose ? (
         <div className="cv-actions">
-          <Button appearance="primary" shouldFitContainer isDisabled={!picked} isLoading={busy === 'approve'} onClick={() => act('approve', () => call('client.approve', { optionId: choice }))}>
+          <Btn className="block" disabled={!picked} loading={busy === 'approve'} onClick={() => act('approve', () => call('client.approve', { optionId: choice }))}>
             {picked ? 'Approve this option' : 'Choose an option above'}
-          </Button>
+          </Btn>
           {!declining ? (
-            <Button appearance="subtle" shouldFitContainer onClick={() => setDeclining(true)}>
+            <Btn kind="quiet" className="block" onClick={() => setDeclining(true)}>
               None of these work for us
-            </Button>
+            </Btn>
           ) : (
             <div className="cv-decline">
               <label htmlFor="cv-note">Tell your agency why (optional)</label>
               <textarea id="cv-note" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
               <div className="cv-row">
-                <Button appearance="subtle" onClick={() => setDeclining(false)}>
+                <Btn kind="quiet" onClick={() => setDeclining(false)}>
                   Back
-                </Button>
-                <Button isLoading={busy === 'decline'} onClick={() => act('decline', () => call('client.decline', { note }))}>
+                </Btn>
+                <Btn kind="secondary" loading={busy === 'decline'} onClick={() => act('decline', () => call('client.decline', { note }))}>
                   Send to your agency
-                </Button>
+                </Btn>
               </div>
             </div>
           )}

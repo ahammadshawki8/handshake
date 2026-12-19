@@ -6,6 +6,7 @@ import Spinner from '@atlaskit/spinner';
 import { call } from '../api';
 import SamplePanel from './SamplePanel';
 import ProjectWizard from './ProjectWizard';
+import { PageHeader } from '../ui';
 
 // Setup (jira:adminPage). Two paths into the same onboarding steps (Plan.md F1):
 // "Use with my project" is the real product, "Try with sample data" fills a demo site in one click.
@@ -17,7 +18,10 @@ export default function Setup({ context }) {
 
   const load = useCallback(async () => {
     try {
-      setOverview(await call('setup.overview'));
+      const o = await call('setup.overview');
+      setOverview(o);
+      // Pick up where the admin left off: if the sample exists and no real project is connected, open it.
+      setPath((p) => p || (o.sample?.state && !(o.configs || []).some((c) => !c.sample) ? 'sample' : null));
       setError(null);
     } catch (e) {
       setError(e.message);
@@ -44,11 +48,10 @@ export default function Setup({ context }) {
 
   return (
     <main className="page">
-      <h1 className="title">Handshake setup</h1>
-      <p className="lede">
-        Connect a fixed-price client project. When the client asks for more, Handshake finds fair trades and the client approves one on
-        their phone. The Jira plan and the contract then update themselves.
-      </p>
+      <PageHeader
+        title="Setup"
+        line="Connect a fixed-price client project. When the client asks for more, Handshake finds fair trades, the client approves one on their phone, and the Jira plan and the contract update themselves."
+      />
 
       {error && (
         <div style={{ marginBottom: 16 }}>
@@ -84,10 +87,12 @@ export default function Setup({ context }) {
 
       <div className="choices" role="group" aria-label="How do you want to start">
         <button type="button" className={`choice ${path === 'project' ? 'on' : ''}`} onClick={() => open('project')}>
+          <span className="choice-k">For real work</span>
           <b>Use with my project</b>
           <span className="subtle">Pick a Jira project you already run for a client. About five minutes.</span>
         </button>
         <button type="button" className={`choice ${path === 'sample' ? 'on' : ''}`} onClick={() => open('sample')}>
+          <span className="choice-k">{overview?.sample?.state ? 'Sample ready' : 'Two minutes'}</span>
           <b>Try with sample data</b>
           <span className="subtle">A ready Northwind Bakery project to test the full journey. Removable in one click.</span>
         </button>

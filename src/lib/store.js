@@ -1,4 +1,5 @@
 import { kvs, WhereConditions } from '@forge/kvs';
+import { notifyChange } from './live';
 
 // All KVS keys live here so the data model in Plan.md section 9 has one home.
 const K = {
@@ -88,6 +89,7 @@ export const getProposal = (requestKey, id) => kvs.get(P.proposal(requestKey, id
 export async function saveProposal(proposal, { current = true } = {}) {
   await kvs.set(P.proposal(proposal.requestKey, proposal.id), proposal);
   if (current) await kvs.set(P.proposalCurrent(proposal.requestKey), proposal.id);
+  await notifyChange({ projectKey: proposal.projectKey, requestKey: proposal.requestKey, status: proposal.status });
 }
 
 export const getMeta = (name) => kvs.get(P.meta(name));
@@ -105,6 +107,7 @@ export const getDeal = (approvalId) => kvs.get(D.deal(approvalId));
 export async function saveDeal(deal) {
   await kvs.set(D.deal(deal.id), deal);
   await kvs.set(D.dealForRequest(deal.requestKey), deal.id);
+  await notifyChange({ projectKey: deal.projectKey, requestKey: deal.requestKey, status: `deal-${deal.status}` });
 }
 export async function getDealForRequest(requestKey) {
   const id = await kvs.get(D.dealForRequest(requestKey));

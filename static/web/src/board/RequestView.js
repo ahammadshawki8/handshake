@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { rovo } from '@forge/bridge';
-import Button from '@atlaskit/button/new';
 import Textfield from '@atlaskit/textfield';
 import Lozenge from '@atlaskit/lozenge';
 import SectionMessage from '@atlaskit/section-message';
@@ -11,8 +10,13 @@ import { openNew } from '../links';
 import BalanceBar from './BalanceBar';
 import OptionCard from './OptionCard';
 import QrCode from './QrCode';
+import BrandMark from '../BrandMark';
+import { Btn, JourneyTrack } from '../ui';
 
-const POLL_MS = 5000;
+const POLL_MS = 5000; // only when Forge Realtime is not available
+const SAFETY_POLL_MS = 20000; // with Realtime, a slow safety net
+
+const STEPS = ['Estimate the work', 'Review fair options', 'Send to the client', 'Client chooses', 'Plan and contract updated'];
 
 // After the client approves (F7): applying, applied with what changed, or held with the reason.
 function DealResult({ request, who, chosen, onApplyAnyway, busy }) {
@@ -29,9 +33,9 @@ function DealResult({ request, who, chosen, onApplyAnyway, busy }) {
         </p>
         {deal.holdReason === 'stale' && (
           <div style={{ marginTop: 8 }}>
-            <Button appearance="warning" onClick={onApplyAnyway} isLoading={busy}>
+            <Btn kind="secondary" onClick={onApplyAnyway} loading={busy}>
               Apply anyway
-            </Button>
+            </Btn>
           </div>
         )}
       </SectionMessage>
@@ -52,9 +56,12 @@ function DealResult({ request, who, chosen, onApplyAnyway, busy }) {
   return (
     <section className="deal" aria-label="Deal applied">
       <div className="deal-head">
+        <BrandMark size={44} animate label="" />
+        <div>
         <Lozenge appearance="success">Agreed and applied</Lozenge>
         <h3>{title}</h3>
         <p className="subtle">Applied {ago(deal.appliedAt)}. The approved scope is now version {deal.baselineVersion}.</p>
+        </div>
       </div>
       <ul className="deal-changes">
         {added.map((c) => (
@@ -93,7 +100,7 @@ function ProposalBanner({ request, onResend, onApplyAnyway, busy }) {
     return (
       <section className="sent" aria-label="Sent to the client">
         <div className="sent-text">
-          <Lozenge appearance="inprogress">Waiting for {who}</Lozenge>
+          <span className="waiting"><i aria-hidden="true" />Waiting for {who}</span>
           <h3>Options sent {ago(p.sentAt)}</h3>
           <p className="subtle">
             Proposal {p.number}: {p.optionCount} options for "{p.request.summary}", {hrs(p.request.estimateH)}. {who} gets an approval request in the portal.
@@ -117,9 +124,9 @@ function ProposalBanner({ request, onResend, onApplyAnyway, busy }) {
       <SectionMessage appearance="warning" title="The plan changed while the client was deciding">
         <p>{p.voidReason || 'Proposal ' + p.number + ' no longer matches the plan, so the approval was refused.'} Fresh options are below. Send them when you are happy.</p>
         <div style={{ marginTop: 8 }}>
-          <Button appearance="primary" onClick={onResend} isLoading={busy}>
+          <Btn onClick={onResend} loading={busy}>
             Send fresh options
-          </Button>
+          </Btn>
         </div>
       </SectionMessage>
     );
@@ -135,7 +142,7 @@ function ProposalBanner({ request, onResend, onApplyAnyway, busy }) {
 }
 
 // One client request on the Trade Board: size it, see the fair trades, try a swap, send to the client.
-export default function RequestView({ requestKey, projectKey, onChanged }) {
+export default function RequestView({ requestKey, projectKey, onChanged, pulse = 0, live = false, boardSignal = '' }) {
   const [request, setRequest] = useState(null);
   const [error, setError] = useState(null);
   const [name, setName] = useState('');
@@ -195,30 +202,37 @@ export default function RequestView({ requestKey, projectKey, onChanged }) {
     };
   }, [load, find]);
 
-  // While the client decides, check every few seconds; F7 replaces this with Forge Realtime.
+  // What changed since we last looked? Forge Realtime tells the board the moment the client acts (pulse);
+  // a slow poll stays as a safety net, and becomes the main path when Realtime is not available.
   const settled = (r) => {
     const s = r?.proposal?.status;
     return !(s === 'sent' || (s === 'approved' && !['applied', 'held'].includes(r?.deal?.status)));
   };
   const watching = request && !settled(request);
+  const refresh = useCallback(async (force = false) => {
+    const p = await call('board.proposal', { requestKey });
+    const now = p ? `${p.status}/${p.deal?.status || ''}` : null;
+    if (p && (force || now !== lastStatus.current)) {
+      lastStatus.current = now;
+      const r = await load();
+      if (p.status === 'void' && r.proposal?.request) find(r.proposal.request.summary, r.proposal.request.estimateH);
+      onChanged();
+    }
+  }, [requestKey, load, find, onChanged]);
+  useEffect(() => {
+    if (pulse) refresh(true).catch(() => {}); // a live event always reloads: two quick events must not race
+  }, [pulse, refresh]);
+  // The inbox is reloaded on every live event; when its view of this request moves on, follow it.
+  const seenSignal = useRef(boardSignal);
+  useEffect(() => {
+    if (boardSignal && seenSignal.current && boardSignal !== seenSignal.current) refresh(true).catch(() => {});
+    seenSignal.current = boardSignal;
+  }, [boardSignal, refresh]);
   useEffect(() => {
     if (!watching) return undefined;
-    const t = setInterval(async () => {
-      try {
-        const p = await call('board.proposal', { requestKey });
-        const now = p ? `${p.status}/${p.deal?.status || ''}` : null;
-        if (p && now !== lastStatus.current) {
-          lastStatus.current = now;
-          const r = await load();
-          if (p.status === 'void') find(r.proposal.request.summary, r.proposal.request.estimateH);
-          onChanged();
-        }
-      } catch {
-        /* keep polling */
-      }
-    }, POLL_MS);
+    const t = setInterval(() => refresh().catch(() => {}), live ? SAFETY_POLL_MS : POLL_MS);
     return () => clearInterval(t);
-  }, [watching, requestKey, load, find, onChanged]);
+  }, [watching, live, refresh]);
 
   async function toggleCustom(key) {
     const keys = custom.keys.includes(key) ? custom.keys.filter((k) => k !== key) : [...custom.keys, key];
@@ -309,6 +323,16 @@ export default function RequestView({ requestKey, projectKey, onChanged }) {
   const blockedByKey = Object.fromEntries((trades?.blocked || []).map((b) => [b.key, b]));
   const approverNames = request.approvers.map((a) => a.displayName).join(' or ');
 
+  // Where this request is on the journey (the track at the top).
+  let trackAt = 0;
+  let trackDone = false;
+  let trackBusy = false;
+  if (gaveGoodwill || (status === 'approved' && request.deal?.status === 'applied')) trackDone = true;
+  else if (status === 'approved') [trackAt, trackBusy] = [4, request.deal?.status !== 'held'];
+  else if (status === 'sent') [trackAt, trackBusy] = [3, true];
+  else if (status === 'void') trackAt = 2;
+  else if (trades) trackAt = selected || custom.result?.ok ? 2 : 1;
+
   return (
     <div className="stack request">
       <header className="request-head">
@@ -324,6 +348,8 @@ export default function RequestView({ requestKey, projectKey, onChanged }) {
         {request.description && <blockquote className="quote">{request.description}</blockquote>}
       </header>
 
+      <JourneyTrack steps={STEPS} current={trackAt} done={trackDone} busy={trackBusy} />
+
       {gaveGoodwill && (
         <section className="deal goodwill" aria-label="Given as goodwill">
           <div className="deal-head">
@@ -338,6 +364,7 @@ export default function RequestView({ requestKey, projectKey, onChanged }) {
 
       {!locked && (
         <section className="prepare" aria-label="Size the request">
+          <h3 className="step-title"><span className="step-n">1</span> How much work is it?</h3>
           <label className="field" htmlFor="hs-name">
             New work, as it will appear in the plan
             <Textfield id="hs-name" value={name} onChange={(e) => setName(e.target.value)} />
@@ -347,10 +374,12 @@ export default function RequestView({ requestKey, projectKey, onChanged }) {
             <Textfield id="hs-hours" type="number" min={0.5} step={0.5} value={hours} onChange={(e) => setHours(e.target.value)} />
           </label>
           <div className="row prepare-actions">
-            <Button onClick={askScopeBroker}>Ask Scope Broker</Button>
-            <Button appearance="primary" isDisabled={!(Number(hours) > 0) || !name.trim()} isLoading={busy === 'find'} onClick={() => find(name, hours)}>
+            <Btn kind="secondary" onClick={askScopeBroker}>
+              Ask Scope Broker
+            </Btn>
+            <Btn kind={trades ? 'secondary' : 'primary'} disabled={!(Number(hours) > 0) || !name.trim()} loading={busy === 'find'} onClick={() => find(name, hours)}>
               {trades ? 'Update options' : 'Find fair options'}
-            </Button>
+            </Btn>
           </div>
         </section>
       )}
@@ -373,7 +402,7 @@ export default function RequestView({ requestKey, projectKey, onChanged }) {
           />
 
           <div className="spread">
-            <h3 className="section">Fair options</h3>
+            <h3 className="step-title"><span className="step-n">2</span> Fair options</h3>
             <span className="note">
               Fixed price {usd(trades.price)} · {hrs(trades.scopeH)} planned of {hrs(trades.budgetH)}
               {trades.baseline.changedSinceLock ? ' · plan changed since scope was locked' : ''}
@@ -433,12 +462,13 @@ export default function RequestView({ requestKey, projectKey, onChanged }) {
 
           {status !== 'sent' && status !== 'void' && (
             <div className="send-bar">
-              <span className="subtle">
+              <h3 className="step-title"><span className="step-n">3</span> Send to the client</h3>
+              <span className="subtle send-text">
                 {approverNames ? `${approverNames} will see these ${trades.options.length} options in plain words, without hours or rates.` : 'Add the client approver in Handshake setup first.'}
               </span>
-              <Button appearance="primary" isDisabled={!approverNames} isLoading={busy === 'send'} onClick={send}>
+              <Btn disabled={!approverNames} loading={busy === 'send'} onClick={send}>
                 Send to client
-              </Button>
+              </Btn>
             </div>
           )}
           <div className="goodwill-row">
@@ -455,12 +485,12 @@ export default function RequestView({ requestKey, projectKey, onChanged }) {
                 <div className="spread">
                   <span className="note money-note">The agency absorbs {hrs(trades.request.estimateH)}, worth {usd(trades.request.estimateH * trades.rate)}. No client approval needed.</span>
                   <div className="row">
-                    <Button appearance="subtle" onClick={() => setGoodwill({ open: false, reason: '' })}>
+                    <Btn kind="quiet" onClick={() => setGoodwill({ open: false, reason: '' })}>
                       Cancel
-                    </Button>
-                    <Button appearance="warning" isDisabled={goodwill.reason.trim().length < 5} isLoading={busy === 'goodwill'} onClick={giveGoodwill}>
+                    </Btn>
+                    <Btn kind="secondary" disabled={goodwill.reason.trim().length < 5} loading={busy === 'goodwill'} onClick={giveGoodwill}>
                       Give it as goodwill
-                    </Button>
+                    </Btn>
                   </div>
                 </div>
               </div>
@@ -469,9 +499,9 @@ export default function RequestView({ requestKey, projectKey, onChanged }) {
           {status === 'sent' && (
             <div className="send-bar">
               <span className="subtle">Changed the estimate or the plan? Sending again replaces the options the client sees.</span>
-              <Button isLoading={busy === 'send'} onClick={send}>
+              <Btn kind="secondary" loading={busy === 'send'} onClick={send}>
                 Send updated options
-              </Button>
+              </Btn>
             </div>
           )}
         </>

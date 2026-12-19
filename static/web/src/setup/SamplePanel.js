@@ -5,6 +5,7 @@ import Spinner from '@atlaskit/spinner';
 import CheckCircleIcon from '@atlaskit/icon/core/check-circle';
 import StatusErrorIcon from '@atlaskit/icon/core/status-error';
 import { call } from '../api';
+import { Btn } from '../ui';
 import { projectUrl, tradeBoardUrl, issueUrl, openNew } from '../links';
 
 // "Try with sample data": runs each step in turn so the admin sees real progress, and a failed
@@ -93,20 +94,51 @@ export default function SamplePanel({ context, status, onChanged }) {
           </div>
         </div>
         {!allDone && (
-          <Button appearance="primary" onClick={runAll} isDisabled={Boolean(running)}>
+          <Btn onClick={runAll} loading={Boolean(running)}>
             {started ? 'Continue setup' : 'Create sample data'}
-          </Button>
+          </Btn>
         )}
       </div>
 
-      <ol className="checklist">
-        {steps.map((s) => (
-          <li key={s.id} className={failed?.step === s.id ? 'err' : doneSteps[s.id] || running === s.id ? '' : 'todo'}>
-            <span className="state">{icon(s.id)}</span>
-            <span>{s.label}</span>
-          </li>
-        ))}
-      </ol>
+      {allDone && (
+        <div className="ready">
+          <div className="ready-text">
+            <span className="ready-k">The sample is ready</span>
+            <b>Next: open the Trade Board</b>
+            <span className="subtle">Sam's request {state.requestKey} is waiting. You size it, Handshake finds the fair trades, and you send them to Olivia.</span>
+          </div>
+          <div className="ready-actions">
+            <Btn onClick={openNew(tradeBoardUrl(context, state.projectKey))}>Open the Trade Board</Btn>
+            <Btn kind="secondary" loading={resetting} onClick={reset}>
+              Reset the sample
+            </Btn>
+          </div>
+          {resetDone && <p className="note ready-note">Reset done: {resetDone.done.length} changes, fresh request {resetDone.requestKey}.</p>}
+        </div>
+      )}
+
+      {allDone ? (
+        <details className="steps-done">
+          <summary>{steps.length} of {steps.length} setup steps done</summary>
+          <ol className="checklist">
+            {steps.map((s) => (
+              <li key={s.id}>
+                <span className="state">{icon(s.id)}</span>
+                <span>{s.label}</span>
+              </li>
+            ))}
+          </ol>
+        </details>
+      ) : (
+        <ol className="checklist">
+          {steps.map((s) => (
+            <li key={s.id} className={failed?.step === s.id ? 'err' : doneSteps[s.id] || running === s.id ? '' : 'todo'}>
+              <span className="state">{icon(s.id)}</span>
+              <span>{s.label}</span>
+            </li>
+          ))}
+        </ol>
+      )}
 
       {failed && (
         <SectionMessage appearance="error" title="A step did not finish">
@@ -118,29 +150,16 @@ export default function SamplePanel({ context, status, onChanged }) {
       {state?.contractSkipped && <p className="note">{state.contractSkipped}</p>}
 
       {allDone && (
-        <SectionMessage appearance="success" title="The sample is ready">
-          <p>Open the Trade Board to see Sam's request, or the client portal to see what Olivia will see.</p>
-          <div className="links" style={{ marginTop: 8 }}>
-            <a href={tradeBoardUrl(context, state.projectKey)} onClick={openNew(tradeBoardUrl(context, state.projectKey))}>
-              Trade Board
+        <div className="links">
+          <a href={projectUrl(context, state.projectKey)} onClick={openNew(projectUrl(context, state.projectKey))}>
+            Project {state.projectKey} in Jira
+          </a>
+          {state.requestKey && (
+            <a href={issueUrl(context, state.requestKey)} onClick={openNew(issueUrl(context, state.requestKey))}>
+              Sam's request {state.requestKey}
             </a>
-            <a href={projectUrl(context, state.projectKey)} onClick={openNew(projectUrl(context, state.projectKey))}>
-              Project {state.projectKey}
-            </a>
-            {state.requestKey && (
-              <a href={issueUrl(context, state.requestKey)} onClick={openNew(issueUrl(context, state.requestKey))}>
-                Sam's request {state.requestKey}
-              </a>
-            )}
-          </div>
-          <div className="spread" style={{ marginTop: 12 }}>
-            <span className="note">Ran the journey already? Put the plan back and get a fresh request from Sam.</span>
-            <Button onClick={reset} isLoading={resetting}>
-              Reset the sample
-            </Button>
-          </div>
-          {resetDone && <p className="note">Reset: {resetDone.done.length} changes, new request {resetDone.requestKey}.</p>}
-        </SectionMessage>
+          )}
+        </div>
       )}
 
       {removed && <p className="note">Removed: {removed.length ? removed.join(', ') : 'nothing was left to remove'}. Jira and Confluence keep them in the trash for a while.</p>}

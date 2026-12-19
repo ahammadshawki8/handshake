@@ -24,6 +24,16 @@ modules:
         function: resolver
       title: Handshake setup
 
+  # Manager view: unpaid work recovered and requests waiting, across every connected project
+  jira:dashboardGadget:
+    - key: handshake-scope-health
+      title: Handshake scope health
+      description: Extra client work paid for or traded, and change requests waiting, across your fixed-price projects.
+      thumbnail: https://raw.githubusercontent.com/ahammadshawki8/handshake/main/static/web/public/icon.svg
+      resource: web
+      resolver:
+        function: resolver
+
   # Client side: client-safe options on the customer portal request
   jiraServiceManagement:portalRequestDetail:
     - key: handshake-client-view

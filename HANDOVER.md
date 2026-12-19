@@ -6,6 +6,50 @@ Hi Shawki, the build is done and the baton is yours. Everything about the produc
 
 ---
 
+## 0. Your human review (start here, about 30 minutes)
+
+Everything below runs on your dev site, one-atlas-l9q7i, which has the redesign (version 3.3). The sample is reset and Sam's fresh request is NWBCR-5. Judges get the same app once it is deployed to production after your review.
+
+Write anything you want changed in the **Notes** line under each step (or just tell Claude in chat), then say "review done".
+
+**A. Setup (Jira settings > Apps > Handshake setup)**
+- [ ] The page opens straight on the ready sample: green "The sample is ready" box, **Open the Trade Board** (black) and **Reset the sample**.
+- [ ] The brand mark (two linked diamonds, one orange) sits left of "Setup"; the chosen card has an orange outline.
+- Notes:
+
+**B. Trade Board (Open the Trade Board)**
+- [ ] Header: HANDSHAKE eyebrow, green **Live** badge, "Trade Board", Requests and Ledger tabs.
+- [ ] The five-step track sits under the request; step 1 is orange.
+- [ ] Type `12`, **Find fair options**: the balance bar tips, the four cards slide in one after another, the track moves to step 2.
+- [ ] Click a card: orange outline, it lifts, the bar levels ("Balanced"). Click **Payment form** under Try your own swap: red "not possible" box.
+- [ ] **Ask Scope Broker**: Rovo opens; with the panel open, the board stacks into one column with no overlap.
+- [ ] **Send to client**: orange "Waiting for ..." box with the QR code; the track is on step 4.
+- Notes:
+
+**C. Client view (Open the client view, or scan the QR on your phone)**
+- [ ] Brand mark, four plain options, no hours or rates; the selected option turns orange; the big black **Approve this option** button.
+- [ ] After approving: the two diamonds slide together above "Agreed", then the green line "Multilingual support is in your plan..." appears by itself, no refresh.
+- [ ] Meanwhile the Trade Board tab (leave it open) shows "Approved just now" within seconds, then **Agreed and applied** with the mark, and all five steps green.
+- Notes:
+
+**D. Ledger, issue panel, gadget**
+- [ ] Ledger tab: USD 360 hero with an orange edge, four tiles, one row.
+- [ ] Open NWB-8 Blog > Handshake scope: "Moved to phase 2" with the agreement link.
+- [ ] Dashboards > **Handshake demo**: the Scope health gadget shows USD 360 and the sample project row with a Trade Board link.
+- Notes:
+
+**E. Out-of-date approval (optional, 3 minutes)**
+- [ ] Setup > Reset the sample; on the board send options for the new request; move Blog to In Progress; open the client view: "These options are out of date", and the board shows the yellow "The plan changed" box with **Send fresh options**, by itself. Move Blog back to To Do and reset the sample.
+- Notes:
+
+**F. Overall**
+- [ ] Copy, colours, spacing: anything that feels off, too busy or unclear for a first-time judge?
+- Notes:
+
+After your review, Claude applies your notes, deploys to production, fills in the install link, runs the clean-site check and updates the video tips.
+
+---
+
 ## 1. What works (all verified on a live site)
 
 - **F1 Setup**: "Use with my project" (the real product) and "Try with sample data" (one click), Reset the sample, Remove sample data.
@@ -19,6 +63,9 @@ Hi Shawki, the build is done and the baton is yours. Everything about the produc
 - **F9 Teamwork Graph**: "Affects" on option cards.
 - **F10 MCP**: verified from Claude Code.
 - **F11 Ledger** with goodwill exceptions.
+- **Live updates** (Forge Realtime): the Trade Board and the client view update by themselves.
+- **Scope health gadget** (`jira:dashboardGadget`) for managers, on any Jira dashboard.
+- **Redesign** to the brand kit (poster.png): brand mark, ink buttons, orange for Handshake and selection, a five-step journey track, motion that respects reduced-motion settings.
 - **F13 Issue panel**: scope state, trade check, history, flags unplanned work.
 - Cut: **F12** workflow validator (top of the cut list).
 - Tests: 44 unit tests (`npm test`) and an integration run (`npm run test:integration`).
@@ -57,7 +104,8 @@ Two things that cost us time:
 - Teamwork Graph: only `BLOCKS` works in `jiraWorkItemHierarchy`, and even that fails on about 3 calls in 4. Handshake retries 8 times, caches the last answer 15 minutes, and falls back to Jira.
 - Apps cannot add a request type to a portal group: a real desk needs one manual drag of "Ask for a change" into a portal group (Setup says so). The sample does not need it.
 - Jira never lets a reporter approve their own request: the requester and the approver are different people by design.
-- Live updates use 5 second polling, not Forge Realtime (the plan's fallback).
+- Live updates use Forge Realtime (global channels with signed tokens). If Realtime is unavailable, the board falls back to 5 second polling, and a 20 second safety poll always runs while waiting on the client.
+- The gadget thumbnail in the gadget picker loads from the GitHub repo, so it is blank until the repo is public.
 - JUDGES.md has a placeholder for the install link.
 
 ## 5. Still open from Phase 2 (owner in brackets)

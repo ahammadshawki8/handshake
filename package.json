@@ -16,6 +16,7 @@
     "@forge/api": "^8.6.1",
     "@forge/events": "^3.0.13",
     "@forge/kvs": "^2.1.5",
+    "@forge/realtime": "^1.0.3",
     "@forge/resolver": "2.0.2"
   },
   "scripts": {

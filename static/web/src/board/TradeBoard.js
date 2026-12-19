@@ -7,6 +7,8 @@ import { usd, ago } from '../format';
 import { openNew, setupUrl } from '../links';
 import RequestView from './RequestView';
 import Ledger from './Ledger';
+import { PageHeader } from '../ui';
+import { useLive, useClock } from '../live';
 
 const STATE = {
   sent: { label: 'Options sent', appearance: 'inprogress' },
@@ -22,6 +24,8 @@ export default function TradeBoard({ context }) {
   const [active, setActive] = useState(null);
   const [showClosed, setShowClosed] = useState(false);
   const [tab, setTab] = useState('requests');
+  const [pulse, setPulse] = useState(0);
+  useClock();
 
   const load = useCallback(async () => {
     try {
@@ -37,6 +41,12 @@ export default function TradeBoard({ context }) {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Forge Realtime: the moment the client approves or a deal applies, the inbox and the open request refresh.
+  const live = useLive('board.live', () => {
+    load();
+    setPulse((n) => n + 1);
+  });
 
   if (error) {
     return (
@@ -58,7 +68,7 @@ export default function TradeBoard({ context }) {
   if (!board.connected) {
     return (
       <main className="page">
-        <h1 className="title">Trade Board</h1>
+        <PageHeader title="Trade Board" />
         <SectionMessage appearance="information" title="This project is not connected to Handshake yet">
           {board.isAdmin ? (
             <>
@@ -91,13 +101,11 @@ export default function TradeBoard({ context }) {
   );
   return (
     <main className="board">
-      <header className="board-head spread">
-        <div>
-          <h1 className="title">Trade Board</h1>
-          <p className="subtle">
-            {board.projectName} · fixed price {usd(board.price)} · approver {board.approvers.map((a) => a.displayName).join(', ') || 'not set'}
-          </p>
-        </div>
+      <PageHeader
+        title="Trade Board"
+        live={live}
+        line={`${board.projectName} · fixed price ${usd(board.price)} · client approver ${board.approvers.map((a) => a.displayName).join(', ') || 'not set'}`}
+      >
         <div className="tabs" role="tablist" aria-label="Trade Board views">
           {[['requests', 'Requests'], ['ledger', 'Ledger']].map(([id, label]) => (
             <button key={id} type="button" role="tab" aria-selected={tab === id} className={`tab ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>
@@ -105,12 +113,12 @@ export default function TradeBoard({ context }) {
             </button>
           ))}
         </div>
-      </header>
+      </PageHeader>
       {tab === 'ledger' ? <Ledger key="ledger" /> : (
       <div className="board-body">
         <nav className="inbox" aria-label="Client requests">
           <div className="inbox-title">
-            Client requests <span className="subtlest">{open.length} open</span>
+            <span>Client requests</span> <span className="count">{open.length} open</span>
           </div>
           {board.requests.length === 0 && <p className="note">No requests yet. They appear here when the client asks in the portal.</p>}
           {open.length === 0 && board.requests.length > 0 && <p className="note">No open requests.</p>}
@@ -123,7 +131,7 @@ export default function TradeBoard({ context }) {
           {showClosed && closed.map(item)}
         </nav>
         <section className="board-main">
-          {active ? <RequestView key={active} requestKey={active} projectKey={board.projectKey} onChanged={load} /> : <p className="subtle">Pick a request.</p>}
+          {active ? <RequestView key={active} requestKey={active} projectKey={board.projectKey} onChanged={load} pulse={pulse} live={live} boardSignal={(() => { const r = board.requests.find((x) => x.key === active); return r ? `${r.proposal?.status || ''}/${r.statusCategory || ''}` : ''; })()} /> : <p className="subtle">Pick a request.</p>}
         </section>
       </div>
       )}

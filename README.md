@@ -12,10 +12,10 @@ Handshake is an Atlassian Forge app for Jira, Jira Service Management, Confluenc
 2. On the **Trade Board** in Jira, the project manager enters an estimate. A deterministic solver reads the live plan and offers fair options: **pay** for it, **swap** it for optional work that has not started, **defer** it to phase 2, or a **mix**. It never trades work that has started or that something else depends on, and explains why.
 3. The **Scope Broker** Rovo agent quotes the matching contract clause from Confluence and explains the options. Every number comes from Jira and the solver, never from the model.
 4. The client approver sees plain options and the price difference (no hours or rates) and approves one with a tap. It is recorded as a native JSM approval.
-5. Handshake applies the deal: the new task is added and estimated, swapped tasks move to phase 2 with a comment, a change agreement page is written under the contract in Confluence, the ledger is updated and the agreed scope is locked again.
+5. Handshake applies the deal, and both screens update by themselves (Forge Realtime): the new task is added and estimated, swapped tasks move to phase 2 with a comment, a change agreement page is written under the contract in Confluence, the ledger is updated and the agreed scope is locked again.
 6. If the plan changed while the client was deciding, the approval is refused and fresh options are offered.
 
-Also: "who is affected" from Teamwork Graph on every option, a per-task scope panel that flags unplanned work, a deal ledger with goodwill exceptions, and the same actions as MCP tools for Claude Code and other clients.
+Also: "who is affected" from Teamwork Graph on every option, a per-task scope panel that flags unplanned work, a deal ledger with goodwill exceptions, a **Scope health** dashboard gadget for managers, and the same actions as MCP tools for Claude Code and other clients.
 
 ## Try it
 
@@ -23,7 +23,8 @@ See [JUDGES.md](JUDGES.md): install, create the sample with one click, and run t
 
 ## Built with
 
-- **Forge** modules: `jira:projectPage` (Trade Board), `jira:issuePanel` (scope panel), `jira:adminPage` (setup), `jiraServiceManagement:portalRequestDetail` (client view), `trigger` + `consumer` (deal executor), `rovo:agent` + 4 `action`s, `rovo:mcp`.
+- **Forge** modules: `jira:projectPage` (Trade Board), `jira:issuePanel` (scope panel), `jira:adminPage` (setup), `jiraServiceManagement:portalRequestDetail` (client view), `jira:dashboardGadget` (scope health), `trigger` + `consumer` (deal executor), `rovo:agent` + 4 `action`s, `rovo:mcp`.
+- **Forge Realtime** for live updates: global channels secured with signed tokens, published from resolvers, the trigger and the queue consumer.
 - **Custom UI** with React and Atlaskit design tokens, light and dark.
 - **Forge KVS** for baselines, proposals, deals and the ledger. No external services: the app is eligible for Runs on Atlassian.
 

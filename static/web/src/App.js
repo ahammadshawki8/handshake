@@ -5,6 +5,7 @@ import Setup from './setup/Setup';
 import TradeBoard from './board/TradeBoard';
 import ClientView from './client/ClientView';
 import ScopePanel from './panel/ScopePanel';
+import ScopeHealth from './gadget/ScopeHealth';
 
 // One Custom UI app serves every Handshake surface. Route on the module key.
 const COMING = {
@@ -28,6 +29,7 @@ export default function App() {
   if (ctx.moduleKey === 'handshake-trade-board') return <TradeBoard context={ctx} />;
   if (ctx.moduleKey === 'handshake-client-view') return <ClientView />;
   if (ctx.moduleKey === 'handshake-scope-panel') return <ScopePanel />;
+  if (ctx.moduleKey === 'handshake-scope-health') return <ScopeHealth context={ctx} />;
   return (
     <main className="page">
       <p className="subtle">{COMING[ctx.moduleKey] || 'Handshake'}</p>
