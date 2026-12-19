@@ -324,7 +324,7 @@ export default function RequestView({ requestKey, projectKey, onChanged, pulse =
   async function openBroker(prompt) {
     const enabled = await rovo.isEnabled().catch(() => true);
     if (!enabled) {
-      setError('Rovo is not turned on for this site yet, so Scope Broker cannot open. A site admin can turn Rovo on in admin.atlassian.com; everything else in Handshake works without it.');
+      setError('Rovo is not available on this site, so Scope Broker cannot open. A site admin can add Rovo in admin.atlassian.com. Everything else in Handshake works without it.');
       return;
     }
     rovo.open({ type: 'forge', agentKey: 'scope-broker', agentName: 'Scope Broker', prompt }).catch(() => setError('Rovo is not available on this site.'));
