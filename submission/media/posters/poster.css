@@ -1,0 +1,28 @@
+@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700;800&family=Atkinson+Hyperlegible+Mono:wght@500&display=swap');
+:root {
+  --ink: #161514; --ink2: #3d3a36; --muted: #6b645c; --line: #d9d3cb; --paper: #f7f5f1; --card: #ffffff;
+  --orange: #f5821f; --orangeText: #b9590b; --orangeSoft: #fff1e4; --green: #1f7a5a; --greenSoft: #e3f3ec;
+  --blue: #2463c7; --blueSoft: #e8f0fc; --red: #c4362c;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; }
+body { background: var(--paper); color: var(--ink); font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; position: relative; }
+.title { position: absolute; left: 96px; top: 64px; font-size: 68px; font-weight: 800; letter-spacing: -1px; }
+.sub { position: absolute; left: 96px; top: 158px; font-size: 30px; color: var(--ink2); }
+.brand { position: absolute; right: 96px; top: 74px; display: flex; align-items: center; gap: 16px; font-weight: 800; font-size: 30px; letter-spacing: 3px; }
+.brand svg { width: 60px; height: 60px; }
+.mono { font-family: 'Atkinson Hyperlegible Mono', ui-monospace, monospace; }
+.chip { display: inline-block; padding: 4px 12px; border-radius: 8px; background: var(--orangeSoft); color: var(--orangeText); font-weight: 700; font-size: 17px; margin: 0 6px 6px 0; font-family: 'Atkinson Hyperlegible Mono', ui-monospace, monospace; }
+.chip.g { background: var(--greenSoft); color: var(--green); }
+.chip.b { background: var(--blueSoft); color: var(--blue); }
+.group { position: absolute; border: 2.5px dashed #c9c2b8; border-radius: 26px; }
+.glabel { position: absolute; top: -21px; left: 28px; background: var(--paper); padding: 0 14px; font-size: 26px; font-weight: 700; color: var(--ink2); display: flex; gap: 10px; align-items: center; }
+.glabel svg { width: 26px; height: 26px; }
+.card { position: absolute; background: var(--card); border: 2px solid #e4ded6; border-radius: 18px; padding: 20px 22px; }
+.card h3 { font-size: 26px; font-weight: 800; display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+.card h3 svg, .card h3 img { width: 34px; height: 34px; flex: none; }
+.card p { font-size: 19px; line-height: 1.38; color: var(--ink2); margin-bottom: 10px; }
+.ico { stroke: var(--ink); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lbl { position: absolute; text-align: center; font-size: 21px; font-weight: 700; color: var(--ink); line-height: 1.2; }
+.lbl small { display: block; font-size: 17px; font-weight: 500; color: var(--muted); margin-top: 3px; }
+svg.wires { position: absolute; inset: 0; width: 1920px; height: 1080px; pointer-events: none; }

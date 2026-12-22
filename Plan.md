@@ -346,9 +346,9 @@ What the judges told us (Adam Moore, Forge Group PM, build session at 27:30):
 ### Phase 3: Shawki (finalize + video + submit)
 
 - [ ] Fresh-site run of JUDGES.md; fix rough edges and polish the UI copy
-- [ ] Verify starred research numbers; add one more source
-- [ ] Video (under 5 minutes, section 13) recorded, edited and uploaded publicly to YouTube
-- [ ] Devpost story (template `devpostStoryRule.md`), images, architecture poster
+- [x] Verify starred research numbers; add one more source (PMI 2018, Ignition 2025)
+- [x] Video (under 5 minutes, section 13) recorded, edited and uploaded publicly to YouTube: https://youtu.be/6m9M_PR7PsM (4:32)
+- [x] Devpost story (template `devpostStoryRule.md`), images, architecture poster: `submission/story.md`
 - [ ] Submission form (section 14), make the repo public, submit by 22 Dec 22:00 BST (hard deadline 22 Dec 12:00 PT = 23 Dec 02:00 BST)
 
 ### Cut list (cut from the top of this list first if behind)
@@ -450,7 +450,7 @@ Build finished and verified on 20 Dec (dev 3.7.0; sample reset, fresh request NW
 - [x] Clean-site run of JUDGES.md from the install link on a site with no Handshake (20 Dec, handshake-judge-test, production 2.2.0).
 - [ ] Make the repo public (also fixes the gadget thumbnail, which loads from GitHub).
 - [ ] Optional: one install swap in community thread 103885.
-- [ ] Video under 5 minutes, public on YouTube, no third-party music or trademarks without permission.
+- [x] Video under 5 minutes, public on YouTube, no third-party music or trademarks without permission (https://youtu.be/6m9M_PR7PsM).
 - [ ] Devpost: text description, "how it meets the technology requirement", category (Apps for Business Teams), one bonus prize write-up. A Submission can win one Grand Prize and one Bonus Prize.
 
 ### Demo and video tips
@@ -672,3 +672,9 @@ Build finished and verified on 20 Dec (dev 3.7.0; sample reset, fresh request NW
   - Clean-site run on a new developer site (handshake-judge-test) from the install link: install with Confluence, no consent prompt, setup from gear > Marketplace apps, sample in 11 steps, the four expected options, Payment form refused with the Teamwork Graph line, send, client approval, deal applied live on both screens, negotiation (USD 400 with terms, offer 250, counter 330, accepted, agreed at 330 after 2 offers), stale approval refused with fresh options, scope panel, gadget on a new dashboard. All passed.
   - Found on the clean site and fixed: Rovo is off on a brand-new site, and Ask Scope Broker did nothing; the Trade Board now checks `rovo.isEnabled()` and says how to turn Rovo on. JUDGES.md: tick Confluence in the install dialog, turn on Rovo, the Handshake tab may sit in the tab row or under More, the scope panel may need the work item's apps button once (new screenshot), the gadget panel opens by itself.
   - Not verified on the clean site: Scope Broker itself. That site has no Rovo app at all (org Rovo access already allows all apps); adding Rovo needs a paid Teamwork Collection trial, so it was not done (decision 20 Dec: the video shows Scope Broker on the dev site). Verified on the dev site. App renamed to "Handshake" with the pitch as description in the developer console.
+- **2026-12-22 (Shawki), video and Devpost story.**
+  - Final video edited by Ashfaq from the v7 cut and the mascot animations, public on YouTube: https://youtu.be/6m9M_PR7PsM (4:32).
+  - `submission/story.md`: the Devpost story and every form field (pitch, category, technology requirement, three bonus write-ups, testing instructions).
+  - `submission/media/`: four posters (numbers, architecture, flow, comparison; HTML sources in `posters/`, rendered at 2x with headless Chrome) and nine product GIFs cut from the final video. All hosted in the Panaroma folder "Handshake"; links in `submission/media/hosted.json`, all checked 200.
+  - README: demo link, GIF, sourced numbers, architecture poster.
+  - Open: make the repo public, then submit on Devpost.
