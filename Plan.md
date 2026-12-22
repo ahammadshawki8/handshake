@@ -349,7 +349,7 @@ What the judges told us (Adam Moore, Forge Group PM, build session at 27:30):
 - [x] Verify starred research numbers; add one more source (PMI 2018, Ignition 2025)
 - [x] Video (under 5 minutes, section 13) recorded, edited and uploaded publicly to YouTube: https://youtu.be/6m9M_PR7PsM (4:32)
 - [x] Devpost story (template `devpostStoryRule.md`), images, architecture poster: `submission/story.md`
-- [ ] Submission form (section 14), make the repo public, submit by 22 Dec 22:00 BST (hard deadline 22 Dec 12:00 PT = 23 Dec 02:00 BST)
+- [x] Submission form (section 14), make the repo public, submit by 22 Dec 22:00 BST (hard deadline 22 Dec 12:00 PT = 23 Dec 02:00 BST)
 
 ### Cut list (cut from the top of this list first if behind)
 
@@ -448,7 +448,7 @@ Build finished and verified on 20 Dec (dev 3.7.0; sample reset, fresh request NW
 - [x] Deploy to `production` (20 Dec, 2.1.0) (`forge deploy -e production`; no new scopes since 2.0.0, so no re-approval) and redeploy after any later change.
 - [x] Copy the install link (developer console > Handshake > Distribution; sharing is already on) into JUDGES.md, section 2.
 - [x] Clean-site run of JUDGES.md from the install link on a site with no Handshake (20 Dec, handshake-judge-test, production 2.2.0).
-- [ ] Make the repo public (also fixes the gadget thumbnail, which loads from GitHub).
+- [x] Make the repo public (also fixes the gadget thumbnail, which loads from GitHub).
 - [ ] Optional: one install swap in community thread 103885.
 - [x] Video under 5 minutes, public on YouTube, no third-party music or trademarks without permission (https://youtu.be/6m9M_PR7PsM).
 - [ ] Devpost: text description, "how it meets the technology requirement", category (Apps for Business Teams), one bonus prize write-up. A Submission can win one Grand Prize and one Bonus Prize.
@@ -677,4 +677,5 @@ Build finished and verified on 20 Dec (dev 3.7.0; sample reset, fresh request NW
   - `submission/story.md`: the Devpost story and every form field (pitch, category, technology requirement, three bonus write-ups, testing instructions).
   - `submission/media/`: four posters (numbers, architecture, flow, comparison; HTML sources in `posters/`, rendered at 2x with headless Chrome) and nine product GIFs cut from the final video. All hosted in the Panaroma folder "Handshake"; links in `submission/media/hosted.json`, all checked 200.
   - README: demo link, GIF, sourced numbers, architecture poster.
-  - Open: make the repo public, then submit on Devpost.
+  - Repo made public. Gallery images (3:2) in `submission/media/gallery/`. Short install link: https://ahammadshawki8.github.io/panaroma/handshake/ (redirect page in Panaroma).
+  - **Submitted on Devpost** (22 Dec): Apps for Business Teams, bonus prize Best app with Atlassian MCP (the form allows one bonus prize).
